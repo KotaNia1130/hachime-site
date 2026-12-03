@@ -18,6 +18,7 @@
 
 - 獅子狗的暫用一般蜘蛛圖：[OpenMoji](https://openmoji.org/)（作者 OpenMoji），[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，原 SVG 未修改。這不是該物種的外觀；[本地檔](assets/openmoji-spider.svg)、[授權全文](assets/OPENMOJI-LICENSE.txt)。
 - 本地手寫字體：[LXGW WenKai TC](https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc)，Copyright 2024 The LXGW WenKai Project Authors，SIL OFL 1.1；[授權全文](assets/FIELD-FONT-OFL.txt)、[取得紀錄](assets/field-materials.json)。
+- 標題與短註記：[清松手寫體 6](https://github.com/jasonhandwriting/JasonHandwriting/blob/master/JasonHandwriting6.ttf)，作者游清松（Jason / Yu Ching Sung），SIL OFL 1.1。使用 fontTools 保留本站標題及註記需要的字元，字型名稱改為 Hachime Note Hand；[本地字型](assets/fonts/hachime-note-hand.ttf)、[授權全文](assets/fonts/NOTE-HAND-OFL.txt)。未涵蓋字元依序使用本地 LXGW WenKai TC 與一般中文字型。
 - 網頁另從 Google Fonts 載入 Huninn、Noto Sans TC、Zen Maru Gothic 等字體；樣式保留的早期手寫字體來源見素材沿革。
 - 舊版翻頁程式（已停止載入，保留來源與授權）：[StPageFlip 2.0.7](https://github.com/Nodlik/StPageFlip)，Copyright © 2020 Nodlik，MIT；[本地授權](assets/vendor/page-flip/LICENSE) 與 [修改紀錄](assets/vendor/page-flip/README.md)。
 - 現行折角翻頁、八目標誌、A1 概念圖、跳蛛後備示意 SVG、紙張與裝飾為專案原創。A1 插圖是設計草圖，並非完成樣品；分享圖由 [render-share.cjs](scripts/render-share.cjs) 使用專案素材產生。

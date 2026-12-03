@@ -19,8 +19,9 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   assert.equal(await page.locator('.guide-chapter').count(),7);
   assert.equal(await page.locator('#guideTabs,#guidePrev,#guideNext').count(),0);
   for(let i=0;i<7;i++)await page.locator(`[data-guide-read="${i}"]`).check();
+  await page.locator('.reading-progress summary').click();
   assert.match(await page.locator('#guideProgress').innerText(),/7 \/ 7/);
-  await page.reload();await page.clock.runFor(50);assert.match(await page.locator('#guideProgress').innerText(),/7 \/ 7/);
+  await page.reload();await page.clock.runFor(50);await page.locator('.reading-progress summary').click();assert.match(await page.locator('#guideProgress').innerText(),/7 \/ 7/);
   await page.locator('#resetProgress').click();assert.match(await page.locator('#guideProgress').innerText(),/0 \/ 7/);
   await go('beginner/3');await page.locator('.guide-chapter').nth(2).locator('[data-go="shop/equipment"]').click();await visible('[data-shop="equipment"]');
   await page.goBack();await page.clock.runFor(50);await visible('[data-page="beginner"]');
@@ -80,7 +81,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
    }
   }
   await page.setViewportSize({width:390,height:844});await go('home');await page.locator('#resetBoard').click();await page.screenshot({path:'/tmp/hachime-v015-mobile.png'});
-  await page.locator('.home-actions [data-jump="beginner"]').click();await visible('[data-page="beginner"]');await page.screenshot({path:'/tmp/hachime-v015-mobile-guide.png'});
+  await page.locator('.home-actions .start-reading').click();await visible('[data-page="beginner"]');await page.screenshot({path:'/tmp/hachime-v015-mobile-guide.png'});
   await go('shop/live');await page.locator('.shop-carousel').scrollIntoViewIfNeeded();await page.screenshot({path:'/tmp/hachime-v015-mobile-live.png'});
   assert.deepEqual(errors,[]);console.log('PASS responsive 320–1440px, mobile entry and no JavaScript exceptions');
  }finally{await browser.close();}
