@@ -424,6 +424,37 @@
     }
     apply();
   }
+  const observationToggle = $('#observationToggle'),
+    eyeObservation = $('#eyeObservation');
+  function setObservation(open) {
+    observationToggle.setAttribute('aria-expanded', String(open));
+    observationToggle.querySelector('span').textContent = open ? '−' : '＋';
+    eyeObservation.hidden = !open;
+    if (open && mobile()) {
+      // Keep the revealed note in view without requiring a second gesture.
+      requestAnimationFrame(() => {
+        if (eyeObservation.hidden) return;
+        const excess =
+          eyeObservation.getBoundingClientRect().bottom -
+          viewport.getBoundingClientRect().bottom +
+          24;
+        if (excess > 0) {
+          panY -= excess;
+          apply();
+        }
+      });
+    }
+  }
+  observationToggle.addEventListener('click', () => {
+    setObservation(observationToggle.getAttribute('aria-expanded') !== 'true');
+  });
+  $('.brand-collage').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !eyeObservation.hidden) {
+      event.stopPropagation();
+      setObservation(false);
+      observationToggle.focus({ preventScroll: true });
+    }
+  });
   function resolveRoute(value) {
     const [path, query = ''] = value.split('?');
     value = path;

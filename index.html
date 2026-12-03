@@ -9,6 +9,7 @@
     <title>八目 HACHIME｜跳蛛圖鑑與飼養筆記</title>
     <link rel="stylesheet" href="./assets/styles/base.css" />
     <link rel="stylesheet" href="./assets/styles/notebook.css?v=notebook-1" />
+    <link rel="stylesheet" href="./assets/styles/field-experience.css?v=1" />
     <script src="./assets/welcome.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -73,17 +74,21 @@
           <div class="binding-marks" aria-hidden="true"></div>
           <section id="home" tabindex="-1" class="notebook-intro" aria-labelledby="homeTitle">
             <div class="home-core">
-              <span class="small-kicker">跳蛛・飼養・日常觀察</span>
-              <h1 id="homeTitle">八目 <em>HACHIME</em></h1>
-              <p class="main-description">跳蛛圖鑑、日常飼養，<br />還有 A1 飼養盒的開發筆記。</p>
+              <span class="small-kicker">八目 HACHIME ／ 跳蛛觀察手帖</span>
+              <h1 id="homeTitle">從一雙大眼睛，<br />認識一個小世界。</h1>
+              <p class="main-description">
+                先看看牠，再慢慢認識牠。<br />一起了解跳蛛的模樣，也學著照顧牠的日常。
+              </p>
               <div class="home-actions">
-                <button type="button" class="ink-link" data-jump="beginner">查看新手指南 ↗</button
-                ><a class="ink-link subtle" href="#atlas" data-go="atlas">跳蛛圖鑑 →</a>
+                <a class="ink-link start-reading" href="#beginner" data-go="beginner"
+                  >第一次養，從這裡開始</a
+                >
+                <a class="ink-link subtle" href="#atlas" data-go="atlas">先認識幾種跳蛛</a>
               </div>
             </div>
           </section>
           <section class="brand-collage" aria-label="佛跳物種參考照片與觀察註記">
-            <span class="collage-kicker">佛跳 / 物種參考</span>
+            <span class="collage-kicker">今天，從牠的眼睛看起。</span>
             <figure class="photo-note spider-photo">
               <div class="photo-mat">
                 <img
@@ -92,6 +97,16 @@
                   height="720"
                   alt="佛跳正面近照，前方一對大眼清楚可見"
                 />
+                <button
+                  type="button"
+                  class="observation-toggle"
+                  id="observationToggle"
+                  aria-expanded="false"
+                  aria-controls="eyeObservation"
+                >
+                  <span aria-hidden="true">＋</span
+                  ><span class="observation-label">看看牠的眼睛</span>
+                </button>
               </div>
               <figcaption>
                 <b>佛跳 <i>Phidippus regius</i></b
@@ -114,12 +129,12 @@
                 >
               </figcaption>
             </figure>
-            <aside class="observation-slip">
-              <span class="field-hand">前方的一對大眼</span>
-              <p>仔細看，大眼旁邊<br />還有一對小眼睛。</p>
-              <a href="#atlas/regius" data-go="atlas/regius">認識佛跳 ↗</a>
+            <aside class="observation-slip" id="eyeObservation" hidden>
+              <span class="field-hand">大眼旁，還藏著小眼睛。</span>
+              <p>照片裡，前方的大眼兩側還有小眼睛。<br />試著找找看，你看見了幾隻？</p>
+              <a href="#atlas/regius" data-go="atlas/regius">繼續認識佛跳</a>
             </aside>
-            <svg class="photo-pointer" viewBox="0 0 260 410" aria-hidden="true">
+            <svg class="photo-pointer" viewBox="0 0 260 410" aria-hidden="true" hidden>
               <path d="M240 390 C100 397 94 90 26 20 M26 20 l3 21 M26 20 l20 5" />
             </svg>
           </section>
@@ -135,20 +150,22 @@
             aria-label="開啟新手起步"
           >
             <span class="tape" aria-hidden="true"></span>
-            <div class="paper-topline"><span>新手清單</span><span>飼養入門</span></div>
+            <div class="paper-topline"><span>給第一次想養的你</span></div>
             <div class="cover-content">
               <h2>第一次養跳蛛</h2>
-              <p>飼養前的準備與接回後的照顧。</p>
+              <p>從準備開始，一步一步來。</p>
               <ol class="journey-preview">
                 <li>日常照顧怎麼安排</li>
                 <li>怎麼選物種、準備環境</li>
                 <li>接回後，要觀察什麼</li>
               </ol>
             </div>
-            <div class="cover-footer"><span>新手起步</span><span>閱讀新手指南 ↗</span></div>
+            <div class="cover-footer">
+              <span>七篇短筆記，隨時回來看</span><span>打開新手指南</span>
+            </div>
           </section>
           <div class="section-mark observation-mark" aria-hidden="true">
-            物種與飼養資料<small>SPECIES & DAILY CARE</small>
+            多認識一點，也更靠近一點。<small>跳蛛圖鑑與日常照顧</small>
           </div>
           <section
             id="atlasNote"
@@ -391,8 +408,18 @@
                   <p>從飼養前的準備，到帶回家後的日常照顧。</p>
                 </div>
               </div>
-              <p id="guideProgress" class="fine-print" aria-live="polite"></p>
-              <button id="resetProgress" class="text-button" type="button">重設閱讀進度</button>
+              <div class="guide-reading-note">
+                <p>
+                  先讀第一篇，或從章節目錄挑你想了解的事。<span class="mobile-chapter-tip"
+                    >手機可按上方「章節」選擇。</span
+                  >
+                </p>
+                <details class="reading-progress">
+                  <summary>我的閱讀紀錄</summary>
+                  <p id="guideProgress" class="fine-print" aria-live="polite"></p>
+                  <button id="resetProgress" class="text-button" type="button">重設閱讀進度</button>
+                </details>
+              </div>
               <div class="chapter-content" id="guideContent"></div>
             </section>
           </div>
@@ -487,6 +514,14 @@
                 ><button type="button" disabled><b>Instagram</b><span>準備中</span></button>
               </div>
               <h3>字體</h3>
+              <p class="fine-print">
+                標題與手寫註記：<a
+                  href="https://github.com/jasonhandwriting/JasonHandwriting"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >清松手寫體 6</a
+                >，作者游清松。 本站使用精簡字元版本 Hachime Note Hand（SIL OFL 1.1）。
+              </p>
               <p class="fine-print">
                 手寫字體：<a
                   href="https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc"

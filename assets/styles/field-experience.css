@@ -1,0 +1,645 @@
+/* V0.28: an inviting observation desk, with deliberate type and on-demand detail. */
+@font-face {
+  font-family: 'Hachime Note Hand';
+  src: url('../fonts/hachime-note-hand.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --note-hand: 'Hachime Note Hand', HachimeFieldHand, 'Noto Sans TC', sans-serif;
+  --reading-font: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  --field-green: #294f3d;
+  --field-rust: #90533c;
+}
+.site-header {
+  box-shadow: none;
+  border-bottom: 1px solid #d6d8cc;
+}
+.top-nav a {
+  font-size: 14px;
+}
+.main-area {
+  background: #e4e6dc;
+}
+.infinite-sheet {
+  height: 2880px;
+  background-color: #f8f6ed;
+  background-image:
+    linear-gradient(#83947a0b 1px, transparent 1px),
+    linear-gradient(90deg, #83947a0b 1px, transparent 1px);
+  background-size: 28px 28px;
+  border-left-width: 3px;
+}
+.board-corner {
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+.board-corner span {
+  display: none;
+}
+.binding-marks {
+  opacity: 0.45;
+}
+.notebook-intro {
+  left: 120px;
+  top: 135px;
+  width: 705px;
+  height: 410px;
+}
+.notebook-intro .small-kicker {
+  font-size: 17px;
+  letter-spacing: 0.08em;
+}
+.notebook-intro .home-core h1 {
+  font-family: var(--note-hand);
+  font-size: 66px;
+  line-height: 1.35;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  margin: 26px 0 18px;
+  font-synthesis: none;
+}
+.notebook-intro .main-description {
+  font: 400 21px/1.95 var(--reading-font);
+  color: #465c4a;
+}
+.notebook-intro .home-actions {
+  flex-direction: row;
+  align-items: center;
+  gap: 28px;
+  margin-top: 28px;
+}
+#board .home-actions .start-reading {
+  background: #294f3d;
+  color: #fffdf5;
+  border: 1px solid #294f3d;
+  border-radius: 6px 6px 12px 6px;
+  padding: 15px 22px;
+  min-height: 62px;
+  font: 500 19px/1.5 var(--reading-font);
+  text-decoration: none;
+}
+#board .home-actions .subtle {
+  font-size: 18px;
+}
+.start-reading:hover,
+.start-reading:focus-visible {
+  background: #3b634c !important;
+}
+.brand-collage {
+  left: 905px;
+  top: 105px;
+  width: 625px;
+  height: 720px;
+}
+.collage-kicker {
+  left: 45px;
+  top: 0;
+  font-family: var(--note-hand);
+  font-size: 25px;
+  letter-spacing: 0.02em;
+}
+.spider-photo {
+  left: 0;
+  top: 65px;
+  width: 600px;
+}
+.spider-photo .photo-mat {
+  height: 435px;
+  padding: 14px;
+  transform: rotate(3deg);
+}
+.spider-photo figcaption {
+  padding: 28px 16px 0;
+  font: 400 18px/1.65 var(--reading-font);
+}
+.spider-photo figcaption span {
+  font-size: 14px;
+}
+.spider-photo figcaption i {
+  font-size: 18px;
+}
+.observation-toggle {
+  position: absolute;
+  left: 58%;
+  top: 43%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid #fff;
+  border-radius: 30px;
+  background: #fffdf3;
+  color: #294f3d;
+  box-shadow: 0 3px 14px #17322530;
+  font: 500 16px/1.4 var(--reading-font);
+  cursor: pointer;
+  transform: rotate(-3deg);
+  transition: background 120ms ease-out;
+}
+.observation-toggle > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #294f3d;
+  color: white;
+  font: 26px/1 sans-serif;
+}
+.observation-toggle:hover,
+.observation-toggle[aria-expanded='true'] {
+  background: #f0dc92;
+}
+.observation-toggle:focus-visible {
+  outline: 3px solid #90533c;
+  outline-offset: 4px;
+}
+.observation-slip {
+  left: 45px;
+  top: 635px;
+  width: 545px;
+  padding: 0 0 0 22px;
+  border-left: 2px solid #a46b47;
+  background: transparent;
+}
+.observation-slip[hidden],
+.photo-pointer {
+  display: none;
+}
+.observation-slip:not([hidden]) {
+  animation: observation-in 220ms ease-out both;
+}
+.observation-slip .field-hand {
+  font: 400 29px/1.5 var(--note-hand);
+  color: #90533c;
+}
+.observation-slip p {
+  font: 400 18px/1.8 var(--reading-font);
+  margin: 6px 0;
+}
+.observation-slip a {
+  font-size: 17px;
+}
+@keyframes observation-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.workspace .beginner-cover {
+  left: 140px;
+  top: 635px;
+  width: 625px;
+  height: 250px;
+  padding: 25px 32px;
+  --paper-tilt: -2deg;
+}
+.beginner-cover::after {
+  background: #eee0a5 !important;
+  box-shadow: 3px 5px 12px #4e523a14;
+}
+.beginner-cover .cover-content {
+  padding-top: 9px;
+}
+.cover-note .cover-content h2 {
+  font-family: var(--note-hand) !important;
+  font-weight: 400 !important;
+  font-synthesis: none;
+  font-size: 36px;
+  line-height: 1.35;
+}
+.cover-note .cover-content p {
+  font-size: 18px;
+}
+.cover-note .paper-topline {
+  font-size: 14px !important;
+}
+.cover-note .cover-footer {
+  font-size: 15px;
+}
+.beginner-cover .cover-content h2 {
+  font-size: 35px;
+  margin-bottom: 6px;
+}
+.beginner-cover .journey-preview {
+  display: none;
+}
+.beginner-cover .cover-footer {
+  margin-top: 6px;
+  padding-top: 12px;
+}
+.cover-note .cover-content {
+  position: relative;
+}
+.section-mark {
+  font: 400 32px/1.5 var(--note-hand);
+}
+.section-mark small {
+  font: 400 16px/1.7 var(--reading-font);
+  letter-spacing: 0.03em;
+}
+.observation-mark {
+  top: 970px;
+  left: 135px;
+}
+.workspace .atlas-cover {
+  top: 1090px;
+  height: 630px;
+}
+.workspace .knowledge-cover {
+  top: 1090px;
+}
+.workspace .breeding-cover {
+  top: 1560px;
+}
+.making-mark {
+  top: 1850px;
+}
+.development-note {
+  top: 1970px;
+}
+.workspace .shop-cover {
+  top: 1975px;
+}
+.updates-note,
+.workspace .about-cover,
+.notebook-signoff {
+  top: 2440px;
+}
+.knowledge-cover .cover-content h2 {
+  background: none;
+  padding: 0;
+  color: #294f3d;
+}
+.care-jottings {
+  font-size: 17px;
+}
+.atlas-cover .cover-footer {
+  font-size: 14px;
+}
+.specimen-strip figcaption {
+  font-size: 17px;
+}
+.specimen-strip small {
+  font-size: 12px;
+}
+.development-note h2,
+.updates-note h2 {
+  font: 500 28px/1.5 var(--reading-font);
+}
+.development-copy {
+  font-size: 17px;
+}
+.development-copy p,
+.development-deck {
+  font-size: 15px;
+}
+.blueprint figcaption,
+.concept-stamp {
+  font-size: 13px;
+}
+.update-list a {
+  font-size: 17px;
+}
+.update-list time {
+  font-size: 14px;
+}
+.shop-shortcuts a {
+  font-size: 17px;
+}
+.shop-shortcuts small {
+  font-size: 14px;
+}
+/* Content stays still while people read. Paper edges frame the document lightly. */
+.detail-view {
+  background: #f0f0e7;
+}
+.detail-view .paper {
+  border-top: 2px solid #5c7862;
+  box-shadow: none;
+}
+.detail-view .paper h2 {
+  font-weight: 500;
+}
+.detail-view .paper p,
+.detail-view .paper li {
+  font-family: var(--reading-font);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.95;
+}
+.detail-view .paper .fine-print,
+.detail-view figcaption {
+  font-size: 14px;
+}
+.book-sidebar {
+  background: #eef0e5;
+}
+.book-menu a {
+  box-shadow: none;
+  font-size: 15px;
+}
+.guide-chapter {
+  max-width: 44rem;
+  padding-bottom: 36px;
+}
+.guide-chapter h3 {
+  font: 500 25px/1.5 var(--reading-font);
+}
+.guide-check {
+  background: transparent;
+  padding: 12px 0;
+  font-size: 15px;
+  color: #53614e;
+}
+.guide-reading-note {
+  max-width: 44rem;
+  margin: 26px 0;
+  padding-left: 18px;
+  border-left: 3px solid #d6bd69;
+}
+.guide-reading-note p {
+  margin: 0 0 8px;
+}
+.reading-progress summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 8px 0;
+  font-size: 14px;
+  color: #52624d;
+}
+.reading-progress[open] {
+  padding-bottom: 10px;
+}
+.mobile-chapter-tip {
+  display: none;
+}
+.welcome-dialog h2 {
+  font: 400 30px/1.5 var(--note-hand);
+}
+.welcome-actions #welcomeStart {
+  background: #294f3d;
+  color: #fffdf5;
+}
+.welcome-actions #welcomeExplore {
+  background: transparent;
+  color: #294f3d;
+}
+.canvas-controls {
+  opacity: 0.85;
+}
+@media (max-width: 960px) {
+  .mobile-chapter-tip {
+    display: block;
+  }
+}
+@media (max-width: 600px) {
+  .infinite-sheet {
+    height: 4950px;
+  }
+  .top-nav a {
+    font-size: 14px;
+    padding-inline: 16px;
+  }
+  .board-corner {
+    display: none;
+  }
+  .notebook-intro {
+    left: 28px !important;
+    top: 35px !important;
+    width: 365px !important;
+    height: 350px !important;
+  }
+  .notebook-intro .small-kicker {
+    font-size: 15px;
+    letter-spacing: 0.03em;
+  }
+  .notebook-intro .home-core h1 {
+    font-size: 43px;
+    line-height: 1.4;
+    margin: 18px 0 12px;
+  }
+  .notebook-intro .main-description {
+    font-size: 18px;
+    line-height: 1.85;
+  }
+  .notebook-intro .home-actions {
+    flex-wrap: wrap;
+    gap: 13px 20px;
+    margin-top: 20px;
+  }
+  #board .home-actions .start-reading {
+    font-size: 18px;
+    padding: 13px 17px;
+    min-height: 62px;
+  }
+  #board .home-actions .subtle {
+    font-size: 17px;
+    padding: 4px 0;
+  }
+  .brand-collage {
+    left: 34px;
+    top: 480px;
+    width: 350px;
+    height: 500px;
+  }
+  .collage-kicker {
+    left: 0;
+    top: -45px;
+    font-size: 24px;
+  }
+  .spider-photo {
+    top: 0;
+    left: 0;
+    width: 345px;
+  }
+  .spider-photo .photo-mat {
+    height: 265px;
+    padding: 10px;
+  }
+  .spider-photo figcaption {
+    padding: 22px 4px 0;
+    font-size: 17px;
+  }
+  .spider-photo figcaption span {
+    font-size: 13px;
+  }
+  .spider-photo figcaption i {
+    font-size: 17px;
+    margin-left: 6px;
+  }
+  .observation-toggle {
+    left: 56%;
+    top: 43%;
+    padding: 4px;
+    min-height: 64px;
+    min-width: 64px;
+    justify-content: center;
+  }
+  .observation-toggle > span:first-child {
+    width: 42px;
+    height: 42px;
+  }
+  .observation-label {
+    position: absolute;
+    top: 70px;
+    right: -37px;
+    white-space: nowrap;
+    padding: 6px 10px;
+    border-radius: 3px;
+    background: #fffdf3;
+    font-size: 15px;
+  }
+  .observation-slip {
+    top: 385px;
+    left: 0;
+    width: 350px;
+    padding-left: 14px;
+  }
+  .observation-slip .field-hand {
+    font-size: 25px;
+  }
+  .observation-slip p {
+    font-size: 17px;
+  }
+  .observation-slip a {
+    font-size: 16px;
+  }
+  .workspace .beginner-cover {
+    left: 32px !important;
+    top: 1080px !important;
+    width: 355px !important;
+    height: 260px !important;
+    padding: 23px !important;
+  }
+  .beginner-cover .cover-content h2 {
+    font-size: 34px;
+  }
+  .cover-note .cover-content p {
+    font-size: 17px;
+  }
+  .cover-note .cover-footer {
+    font-size: 14px;
+  }
+  .beginner-cover .cover-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .observation-mark {
+    top: 1390px;
+    left: 30px;
+    font-size: 25px;
+  }
+  .section-mark small {
+    margin: 8px 0 0;
+    font-size: 15px;
+  }
+  .workspace .atlas-cover {
+    top: 1500px !important;
+  }
+  .atlas-cover .cover-content p {
+    font-size: 17px;
+  }
+  .atlas-cover .cover-footer {
+    font-size: 12px;
+  }
+  .specimen-strip small {
+    font-size: 11px;
+  }
+  .specimen-strip figcaption {
+    font-size: 16px;
+  }
+  .workspace .knowledge-cover {
+    top: 2245px !important;
+    height: 385px !important;
+  }
+  .care-jottings {
+    font-size: 17px;
+  }
+  .knowledge-cover .cover-footer {
+    padding-top: 12px;
+  }
+  .workspace .breeding-cover {
+    top: 2715px !important;
+    height: 260px !important;
+  }
+  .making-mark {
+    top: 3030px;
+  }
+  .development-note {
+    top: 3110px;
+    height: 535px;
+  }
+  .development-note h2 {
+    font-size: 25px;
+  }
+  .development-copy {
+    font-size: 15px;
+  }
+  .development-copy p {
+    font-size: 14px;
+  }
+  .development-copy .ink-link {
+    font-size: 15px;
+  }
+  .blueprint img {
+    height: 145px;
+  }
+  .workspace .shop-cover {
+    top: 3730px !important;
+    height: 345px !important;
+  }
+  .shop-shortcuts small {
+    font-size: 13px;
+  }
+  .shop-cover .cover-footer {
+    font-size: 13px;
+  }
+  .updates-note {
+    top: 4160px;
+  }
+  .workspace .about-cover {
+    top: 4550px !important;
+  }
+  .notebook-signoff {
+    top: 4800px;
+  }
+  .update-list a {
+    font-size: 16px;
+  }
+  .update-list time {
+    font-size: 13px;
+  }
+  .detail-view .paper {
+    padding: 24px 18px;
+  }
+  .detail-view .paper p,
+  .detail-view .paper li {
+    font-size: 16px;
+  }
+  .guide-chapter h3 {
+    font-size: 23px;
+  }
+  .guide-check {
+    font-size: 14px;
+  }
+  .guide-reading-note {
+    margin: 22px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .observation-slip:not([hidden]) {
+    animation: none;
+  }
+  .observation-toggle {
+    transition: none;
+  }
+}

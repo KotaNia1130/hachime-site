@@ -12,7 +12,12 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   assert(await page.locator('#bookSidebar').isHidden(),'no homepage contents');assert(await page.locator('#bookMenuToggle').isHidden());
   const viewport=await page.locator('#viewport').boundingBox();assert(viewport.width>=width*.9&&viewport.x>0&&viewport.x+viewport.width<width&&viewport.y+viewport.height<height,'notebook keeps usable width and visible paper corners inside the desk');
   assert.equal(await page.locator('#board .cover-note:visible').count(),6);
-  assert.equal(await page.locator('#board').evaluate(e=>e.offsetHeight),width<=600?4770:2600);
+  assert(await page.locator('#board').evaluate(e=>[...e.children].every(n=>n.offsetTop+n.offsetHeight<=e.offsetHeight)),'board contains every section');
+  if(width<=600){
+   const updates=await page.locator('.updates-note').boundingBox(),about=await page.locator('.about-cover').boundingBox();assert(updates.y+updates.height<about.y,'recent updates remain visible above the about note');
+  }else{
+   const care=await page.locator('.knowledge-cover').boundingBox(),breeding=await page.locator('.breeding-cover').boundingBox();assert(care.y+care.height<breeding.y,'care and breeding notes do not overlap');
+  }
   const overflow=await page.locator('#board .cover-note').evaluateAll(notes=>notes.filter(n=>n.querySelector('.cover-footer').getBoundingClientRect().bottom>n.getBoundingClientRect().bottom+1).map(n=>n.id));assert.deepEqual(overflow,[]);
   await panTo('#beginnerNote h2');await page.locator('#beginnerNote h2').click();
   assert(await page.locator('[data-page="beginner"]').isVisible());assert.equal(await page.locator('.guide-chapter:visible').count(),7,'all chapters rendered together');

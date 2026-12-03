@@ -7,13 +7,22 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   const context=await browser.newContext({viewport:{width,height:900},hasTouch:true});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
   await page.addInitScript(()=>{sessionStorage.setItem('hachime-welcome-seen-v2','1');sessionStorage.setItem('hachime-entry-seen-v1','1');});
   await page.goto(base);await page.evaluate(()=>document.fonts.ready);
-  assert(await page.evaluate(()=>[...document.fonts].some(f=>f.family==='HachimeFieldHand'&&f.status==='loaded')),'local handwriting loads without external fonts');
+  assert(await page.evaluate(()=>[...document.fonts].some(f=>f.family==='Hachime Note Hand'&&f.status==='loaded')),'local handwriting loads without external fonts');
   await page.waitForFunction(()=>[...document.querySelectorAll('.brand-collage img,.specimen-strip img')].every(i=>i.complete&&i.naturalWidth>0));
   async function panTo(selector){
    const target=await page.locator(selector).boundingBox(),v=await page.locator('#viewport').boundingBox();
    await page.mouse.move(v.x+v.width/2,v.y+v.height/2);await page.mouse.wheel(target.x+target.width/2-v.x-v.width/2,target.y+target.height/2-v.y-v.height/2);
    await page.waitForTimeout(100);
   }
+  await panTo('#observationToggle');
+  if(width<600){
+   const target=await page.locator('#observationToggle').boundingBox();assert(target.width>=44&&target.height>=44,'observation touch target remains usable after board scaling');
+   await page.locator('#observationToggle').tap();
+   await page.waitForTimeout(250);
+   const note=await page.locator('#eyeObservation').boundingBox(),view=await page.locator('#viewport').boundingBox();assert(note.y>=view.y&&note.y+note.height<=view.y+view.height,'opening the observation brings its text into view');
+  }else await page.locator('#observationToggle').click();
+  assert.equal(await page.locator('#observationToggle').getAttribute('aria-expanded'),'true');
+  await page.locator('#observationToggle').click();assert(await page.locator('#eyeObservation').isHidden());
   for(const [id,route] of [['beginnerNote','beginner'],['atlasNote','atlas'],['careNote','knowledge'],['breedingNote','breeding'],['shopNote','shop'],['aboutNote','about']]){
    const selector='#'+id+' h2';await panTo(selector);if(width<600)await page.locator(selector).tap();else await page.locator(selector).click();
    assert(await page.locator(`[data-page="${route}"]`).isVisible(),`${width} ${id} tap/click`);await page.locator('.top-nav [data-go="home"]').click();
