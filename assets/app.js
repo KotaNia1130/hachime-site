@@ -90,13 +90,13 @@
     .map((chapter, index) => {
       const next = guide[index + 1];
       const nextLink = next
-        ? `<a class="next-chapter" href="#beginner/${index + 2}" data-go="beginner/${index + 2}">下一篇｜${next.title} →</a>`
+        ? `<a class="next-chapter" href="#beginner/${index + 2}" data-go="beginner/${index + 2}">往下讀｜${next.title} ↓</a>`
         : '';
       return `<section class="guide-chapter" aria-labelledby="guide-chapter-${index + 1}">
       <h3 id="guide-chapter-${index + 1}">${chapter.title}</h3>
       <p>${chapter.desc}</p><ul>${chapter.bullets.map((item) => `<li>${item}</li>`).join('')}</ul>
-      <p class="chapter-links">${nextLink}<a href="#${chapter.route}" data-go="${chapter.route}">${chapter.link} ↗</a></p>
-      <label class="guide-check"><input data-guide-read="${index}" type="checkbox"> ${chapter.check}</label>
+      <p class="chapter-links">${nextLink}<a id="guide-note-${index + 1}" data-guide-source="${index + 1}" href="#${chapter.route}" data-go="${chapter.route}">${chapter.link} ↗</a></p>
+      <label class="guide-check"><input data-guide-read="${index}" type="checkbox"> 已讀這一篇</label>
     </section>`;
     })
     .join('');
@@ -142,7 +142,7 @@
   $('#noteArticle').innerHTML = notes
     .map(
       (note) =>
-        `<section class="care-chapter" aria-labelledby="care-${note.id}"><h3 id="care-${note.id}">${note.title}</h3><p>${note.body}</p><p class="cross-links"><a href="#beginner/${note.step}" data-go="beginner/${note.step}">閱讀相關的新手指南 →</a></p></section>`,
+        `<section class="care-chapter" aria-labelledby="care-${note.id}"><h3 id="care-${note.id}">${note.title}</h3><p>${note.body}</p><p class="cross-links"><a href="#beginner/${note.step}" data-go="beginner/${note.step}" data-related-step="${note.step}">讀〈${guide[note.step - 1].title}〉 →</a></p></section>`,
     )
     .join('');
   // FAQ filtering
@@ -681,15 +681,32 @@
   });
   window.addEventListener('resize', stopReadingScroll);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', stopReadingScroll);
-  function navigate(value, updateUrl = true) {
+  function updateGuideReturn(origin) {
+    $('#detailBack').textContent = origin
+      ? '← 回到〈' + guide[origin.chapter - 1].title + '〉'
+      : '← 返回首頁';
+    $$('[data-related-step]').forEach((link) => {
+      const chapter = origin?.chapter || Number(link.dataset.relatedStep);
+      link.dataset.go = 'beginner/' + chapter;
+      link.href = '#' + link.dataset.go;
+      link.textContent = origin
+        ? '回到〈' + guide[chapter - 1].title + '〉'
+        : '讀〈' + guide[chapter - 1].title + '〉 →';
+    });
+  }
+  function navigate(value, updateUrl = true, state = null, turn = true) {
     const route = resolveRoute(value),
       id = route.page,
       previousPage = resolveRoute(lastRoute).page;
     const changedPage = previousPage !== id;
+    if (!updateUrl) state = history.state;
+    const origin = state?.guideOrigin;
+    const resume = state?.resumeGuide;
     const snapshot =
-      updateUrl && changedPage
+      updateUrl && changedPage && turn
         ? window.hachimePaperTurn?.capture(detailView.hidden ? viewport : detailView)
         : null;
+    if (!snapshot) window.hachimePaperTurn?.stop();
     stopReadingScroll();
     if (updateUrl) collapseHint();
     const showing = id !== 'home',
@@ -714,6 +731,7 @@
     cancelAnimationFrame(navigationFrame);
     if (showing) {
       $('#currentPageName').textContent = names[id];
+      updateGuideReturn(origin);
       buildChapterMenu(route);
       const targetId =
         route.section ||
@@ -723,6 +741,16 @@
             ? 'care-' + route.sub
             : '');
       navigationFrame = requestAnimationFrame(() => {
+        const source = id === 'beginner' && resume && $('#guide-note-' + resume.chapter);
+        if (source) {
+          detailScroll.scrollTop +=
+            source.getBoundingClientRect().top -
+            detailScroll.getBoundingClientRect().top -
+            Math.min(resume.offset, Math.max(0, detailScroll.clientHeight - source.offsetHeight));
+          source.focus({ preventScroll: true });
+          updateChapterMarker();
+          return;
+        }
         const target = chapterHeadings.find((h) => h.id === targetId);
         scrollToChapter(target, updateUrl && !changedPage && Boolean(target));
       });
@@ -740,7 +768,10 @@
       if (active) el.setAttribute('aria-current', 'page');
       else el.removeAttribute('aria-current');
     });
-    if (updateUrl && location.hash !== `#${route.id}`) history.pushState(null, '', `#${route.id}`);
+    if (updateUrl) {
+      if (location.hash !== '#' + route.id) history.pushState(state, '', '#' + route.id);
+      else history.replaceState(state, '', '#' + route.id);
+    }
     $('#pricePopover').hidden = true;
     if (!showing) $('#workspace').classList.remove('is-atlas');
     window.hachimePaperTurn?.play(snapshot, !showing);
@@ -751,7 +782,21 @@
     if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     const id = link.dataset.go || link.dataset.jump;
-    navigate(id);
+    let state = null;
+    if (link.dataset.guideSource) {
+      const bookmark = {
+        chapter: Number(link.dataset.guideSource),
+        offset: link.getBoundingClientRect().top - detailScroll.getBoundingClientRect().top,
+      };
+      history.replaceState({ resumeGuide: bookmark }, '');
+      state = { guideOrigin: bookmark };
+    } else if (history.state?.guideOrigin && !link.closest('.top-nav')) {
+      const bookmark = history.state.guideOrigin;
+      if (link.hasAttribute('data-related-step')) state = { resumeGuide: bookmark };
+      else if (resolveRoute(id).page === resolveRoute(lastRoute).page)
+        state = { guideOrigin: bookmark };
+    }
+    navigate(id, true, state, !link.closest('#board'));
     if (id === 'home') focusHome();
   });
   document.addEventListener('click', (e) => {
@@ -761,7 +806,11 @@
     const open = $('#bookSidebar').classList.toggle('is-open');
     $('#bookMenuToggle').setAttribute('aria-expanded', String(open));
   });
-  $('#detailBack').addEventListener('click', () => navigate('home'));
+  $('#detailBack').addEventListener('click', () => {
+    const bookmark = history.state?.guideOrigin;
+    if (bookmark) navigate('beginner/' + bookmark.chapter, true, { resumeGuide: bookmark });
+    else navigate('home');
+  });
   window.addEventListener('hashchange', () => navigate(currentRoute(), false));
   window.addEventListener('popstate', () => navigate(currentRoute(), false));
   $('#resetBoard').addEventListener('click', () => {
@@ -785,7 +834,7 @@
   viewport.addEventListener('click', (event) => {
     if (!readingHome() || event.target.closest('a,button,input,summary')) return;
     const card = event.target.closest('[data-open]');
-    if (card) navigate(card.dataset.open);
+    if (card) navigate(card.dataset.open, true, null, false);
   });
   for (const type of ['selectstart', 'dragstart'])
     viewport.addEventListener(type, (event) => {
@@ -804,7 +853,7 @@
       startX: panX,
       startY: panY,
       moved: false,
-      openId: e.target.closest('[data-open]')?.dataset.open || null,
+      card: e.target.closest('[data-open]'),
     };
     viewport.setPointerCapture(e.pointerId);
   });
@@ -828,11 +877,14 @@
   });
   function endDrag(e) {
     if (!drag || drag.pointer !== e.pointerId) return;
-    const openId = !drag.moved ? drag.openId : null;
+    const card = !drag.moved ? drag.card : null;
     drag = null;
     viewport.classList.remove('dragging');
     if (viewport.hasPointerCapture(e.pointerId)) viewport.releasePointerCapture(e.pointerId);
-    if (openId) navigate(openId);
+    if (card) {
+      card.focus({ preventScroll: true });
+      navigate(card.dataset.open, true, null, false);
+    }
   }
   viewport.addEventListener('pointerup', endDrag);
   viewport.addEventListener('pointercancel', (e) => {
@@ -846,7 +898,7 @@
       if (e.target !== n) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        navigate(n.dataset.open);
+        navigate(n.dataset.open, true, null, false);
       }
     }),
   );

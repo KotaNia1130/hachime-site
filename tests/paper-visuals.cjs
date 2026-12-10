@@ -111,7 +111,11 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8000/';
           animations.every((a) => a.direction === 'normal'),
           'both folds start at the bottom, never play backward in time',
         );
-        for (const time of [150, 380, 610]) {
+        const duration = await page.evaluate(
+          () => turnRoot.getAnimations()[0].effect.getTiming().duration,
+        );
+        assert(duration <= (width < 650 ? 220 : 360));
+        for (const time of [0.12, 0.5, 0.8].map((fraction) => fraction * duration)) {
           await seek(time);
           const shape = await page.evaluate(() =>
             ['.turn-face', '.turn-back'].map((selector) => {
@@ -136,48 +140,25 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8000/';
               );
             });
         }
-        await seek(150);
-        const corner = await page.evaluate(() => {
-          const root = turnRoot,
-            face = root.querySelector('.turn-face');
-          const points = getComputedStyle(root.querySelector('.turn-back'))
+        await seek(duration * 0.5);
+        const curl = await page.evaluate(() => {
+          const back = turnRoot.querySelector('.turn-back');
+          const values = getComputedStyle(back)
             .clipPath.match(/-?[\d.]+/g)
             .map(Number);
-          const xs = points.filter((_, i) => i % 2 === 0);
-          const ys = points.filter((_, i) => i % 2 === 1);
+          const rows = values.length / 4;
+          const middle = Math.floor(rows / 2);
           return {
-            opacity: getComputedStyle(face).opacity,
-            transform: getComputedStyle(face).transform,
-            width: Math.max(...xs) - Math.min(...xs),
-            left: Math.min(...xs),
-            right: Math.max(...xs),
-            top: Math.min(...ys),
-            bottom: Math.max(...ys),
-            height: root.host.clientHeight,
-            backText: root.querySelector('.turn-back').textContent,
-            oldArticle: !!root.querySelector('.turn-face #detailView'),
-            separateRotation: !!root.querySelector('.turn-leaf,.turn-stage'),
+            bow: Math.abs(values[2 * middle] - (values[0] + values[2 * (rows - 1)]) / 2),
+            thickness: Math.abs(values[2 * middle] - values[values.length - 2 - 2 * middle]),
+            oldArticle: !!turnRoot.querySelector('.turn-face #detailView'),
           };
         });
-        assert.equal(corner.opacity, '1');
-        assert.equal(corner.transform, 'none', 'front text is never mirrored or rotated');
-        assert.equal(corner.backText, '');
-        assert(!corner.separateRotation);
-        assert(
-          corner.width > 20 && corner.width < 120,
-          'both directions first lift a small corner',
-        );
-        assert(
-          corner.top >= corner.height - 120 && Math.abs(corner.bottom - corner.height) < 1,
-          'opening and return both lift from the bottom edge',
-        );
-        assert(
-          backward ? Math.abs(corner.left) < 1 : Math.abs(corner.right - clip.width) < 1,
-          'return uses bottom-left; opening uses bottom-right',
-        );
+        assert(curl.bow > 4, 'the moving edge bows between the top and bottom');
+        assert(curl.thickness > 1 && curl.thickness < 65, 'the curled back stays narrow');
         if (backward)
-          assert(corner.oldArticle, 'outgoing article stays readable on the returning paper');
-        await seek(380);
+          assert(curl.oldArticle, 'outgoing article stays readable on the returning paper');
+        await seek(duration * 0.55);
         assert.deepEqual(
           await page.screenshot({ clip: margin }),
           deskBefore,
@@ -186,13 +167,13 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8000/';
         await page.clock.runFor(900);
         assert.equal(await page.locator('.paper-turn').count(), 0);
       }
-      // Repeated clicks cannot tear down the current paper; the latest choice wins.
+      // A repeated choice immediately clears the outgoing sheet.
       await page.locator('.top-nav [data-go="beginner"]').evaluate((e) => e.click());
       const current = await page.locator('.paper-turn').elementHandle();
       await page.locator('.top-nav [data-go="atlas"]').evaluate((e) => e.click());
       await page.locator('.top-nav [data-go="knowledge"]').evaluate((e) => e.click());
-      assert(await current.evaluate((e) => e.isConnected));
-      assert.equal(await page.locator('.paper-turn').count(), 1);
+      assert(!(await current.evaluate((e) => e.isConnected)));
+      assert.equal(await page.locator('.paper-turn').count(), 0);
       await page.clock.runFor(1800);
       assert.equal(new URL(page.url()).hash, '#knowledge');
       assert.equal(await page.locator('.paper-turn').count(), 0);

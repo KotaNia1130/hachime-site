@@ -50,7 +50,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   await p.goBack();assert.equal(await p.locator('#speciesTitle').innerText(),'老虎狗');await p.goForward();assert.equal(await p.locator('#speciesTitle').innerText(),'獅子狗');
   await p.screenshot({path:`/tmp/hachime-v0262-atlas-${width}.png`});
   await p.locator('#detailBack').click();assert(await p.locator('#bookSidebar').isHidden());
-  for(const selector of ['.home-actions .subtle','.observation-slip [data-go]','.update-list [data-go]','.notebook-signoff>[data-go]'])assert(await p.locator(selector).first().evaluate(e=>['none','normal'].includes(getComputedStyle(e,'::before').content)),'small links have no paper backing');
+  for(const selector of ['.home-actions .subtle','.observation-slip [data-go]','.update-list [data-go]','.atlas-cover .cover-footer [data-go]'])assert(await p.locator(selector).first().evaluate(e=>['none','normal'].includes(getComputedStyle(e,'::before').content)),'small links have no paper backing');
   console.log(`PASS ${width}px: ${entries.length} left-side entries, names, unresolved taxa, photos, history and plain links`);
  }
  await p.goto(base+'#atlas/maratus-volans');

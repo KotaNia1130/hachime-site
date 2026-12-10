@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const duration = 760;
+  let lastTurn = -Infinity;
   let active = null;
   let sharedSheet;
   let styles;
@@ -40,10 +40,15 @@
     previous.host.remove();
   }
 
-  // Navigation stays immediate underneath. Keep an in-flight paper intact so
-  // repeated clicks reveal the latest destination without restarting the fold.
   function capture(source) {
-    if (active || reduced.matches || !Element.prototype.animate || document.hidden) return null;
+    if (reduced.matches || !Element.prototype.animate || document.hidden) return null;
+    const now = performance.now();
+    const repeated = active || now - lastTurn < 240;
+    lastTurn = now;
+    if (repeated) {
+      finish();
+      return null;
+    }
     return copySurface(source);
   }
 
@@ -82,48 +87,40 @@
     };
   }
 
-  // Clip the rectangle at x+y=crease, then reflect only the blank paper back.
-  // Five vertices per frame keeps polygon interpolation stable at the page edges.
-  function geometry(width, height, distance, backward) {
-    const crease = width + height - distance;
-    const rectangle = [
-      [0, 0],
-      [width, 0],
-      [width, height],
-      [0, height],
-    ];
-    function half(peeled) {
-      const points = [];
-      for (let i = 0; i < 4; i++) {
-        const a = rectangle[i],
-          b = rectangle[(i + 1) % 4];
-        const da = a[0] + a[1] - crease,
-          db = b[0] + b[1] - crease;
-        if (peeled ? da >= 0 : da <= 0) points.push(a);
-        if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
-          const t = da / (da - db);
-          points.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-        }
-      }
-      if (!points.length) points.push([0, 0]);
-      while (points.length < 5) points.push(points.at(-1));
-      return points;
+  // Sample one bowed edge. The narrow bands beside it describe the rolled
+  // underside and its highlight; the printed surface stays undistorted.
+  function geometry(width, height, progress, backward) {
+    const lean = Math.min(190, width * 0.28);
+    const curl = Math.min(64, width * 0.055);
+    const travel = (width + lean + curl) * progress;
+    const edge = [],
+      outer = [],
+      glint = [];
+    const point = (x, y) => `${(backward ? width - x : x).toFixed(2)}px ${y.toFixed(2)}px`;
+    for (let row = 0; row <= 28; row++) {
+      const t = row / 28;
+      const y = t * height;
+      const x = Math.min(width, width - travel + lean * (1 - t) ** 1.8);
+      const roll = Math.min(curl * (0.55 + 0.45 * t), (width - x) * 0.45);
+      edge.push(point(x, y));
+      outer.push(point(x + roll, y));
+      glint.push(point(x + roll * 0.36, y));
     }
-    function polygon(points) {
-      return `polygon(${points.map(([x, y]) => `${backward ? width - x : x}px ${y}px`).join(',')})`;
-    }
+    const band = (left, right) =>
+      'polygon(' + [...left, ...right.slice().reverse()].join(',') + ')';
     return {
-      face: polygon(half(false)),
-      back: polygon(half(true).map(([x, y]) => [crease - y, crease - x])),
+      face: band([point(0, 0), point(0, height)], edge),
+      back: band(edge, outer),
+      highlight: band(edge, glint),
     };
   }
 
   function play(snapshot, backward = false) {
-    // Keep the outgoing paper intact while navigation updates the page below it.
     if (active) return;
     if (!snapshot || reduced.matches) return;
     const surface = document.querySelector('#workspace');
     const { left, top, width, height } = snapshot.bounds;
+    const duration = width < 650 ? 210 : 340;
     const host = document.createElement('div');
     host.className = 'paper-turn';
     Object.assign(host.style, {
@@ -153,13 +150,9 @@
         .turn-face > #viewport,.turn-face > #detailView { inset:0; width:100%; height:100%; margin:0; box-shadow:none }
         .turn-shadow { z-index:2 }
         .turn-back { z-index:3 }
-        .turn-back { background:linear-gradient(${backward ? 225 : 135}deg,#faf7e9 0%,#f1ead6 45%,#d5cbb2 100%); }
-        .turn-back::after { content:''; position:absolute; inset:0; opacity:.45;
-          background:repeating-linear-gradient(0deg,transparent 0 27px,#b4ae9730 27px 28px) }
-        .turn-crease { position:absolute; left:0; top:0; width:${Math.hypot(width, height) * 2}px; height:70px;
-          transform-origin:0 0; will-change:transform;
-          background:linear-gradient(0deg,#85785c66 0%,#fcfaefcc 24%,#fffdf444 48%,transparent 100%) }
-        .turn-shadow { background:#3b382e; opacity:.16; transform:translate(${backward ? 5 : -5}px,5px) }
+        .turn-back { background:linear-gradient(165deg,#f6f1e3,#e7dfcc 72%,#f3ecdf); }
+        .turn-crease { position:absolute; inset:0; background:#fffaf0; opacity:.62; will-change:clip-path; }
+        .turn-shadow { background:#6f6551; opacity:.12; filter:blur(3px); transform:translateX(${backward ? -3 : 3}px) }
       `;
       const face = document.createElement('div');
       face.className = 'turn-face';
@@ -184,24 +177,13 @@
       const faceFrames = [],
         backFrames = [],
         creaseFrames = [];
-      const lift = Math.min(110, width * 0.19, height * 0.16);
-      for (let i = 0; i <= 40; i++) {
-        const t = i / 40;
-        // Both directions share these frames, including the small corner lift.
-        const p = Math.max(0, (t - 0.24) / 0.76);
-        const distance =
-          t <= 0.24
-            ? lift * Math.sin(((t / 0.24) * Math.PI) / 2)
-            : lift + (width + height - lift + 2) * (p * p * (3 - 2 * p));
-        const shape = geometry(width, height, distance, backward);
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24;
+        const progress = t * t * (3 - 2 * t);
+        const shape = geometry(width, height, progress, backward);
         faceFrames.push({ clipPath: shape.face, offset: t });
         backFrames.push({ clipPath: shape.back, offset: t });
-        const x = width - distance / 2,
-          y = height - distance / 2;
-        creaseFrames.push({
-          transform: `translate(${backward ? width - x : x}px,${y}px) rotate(${backward ? 45 : -45}deg) translate(-50%,-100%)`,
-          offset: t,
-        });
+        creaseFrames.push({ clipPath: shape.highlight, offset: t });
       }
       face.style.clipPath = faceFrames[0].clipPath;
       back.style.clipPath = shade.style.clipPath = backFrames[0].clipPath;
