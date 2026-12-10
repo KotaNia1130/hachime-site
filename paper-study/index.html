@@ -7,46 +7,50 @@
     <link rel="stylesheet" href="desk.css" />
   </head>
   <body>
-    <main class="desk">
-      <div class="book">
-        <nav aria-label="章節紙籤"></nav>
-        <div class="surface">
-          <img
-            class="paper"
-            src="notebook.jpg"
-            width="1536"
-            height="1024"
-            alt="攤開的米白筆記本，左頁貼著黃色便條，右頁貼著綠色便條。"
-          />
-          <canvas id="spread" width="1536" height="1024" aria-hidden="true" hidden></canvas>
-          <div class="page-controls">
-            <button class="leaf previous" aria-label="往前翻一頁"></button
-            ><button class="leaf next" aria-label="往後翻一頁"></button>
-            <button
-              class="note yellow"
-              data-chapter="1"
-              aria-label="黃色便條，新手起步。從右下角拖開或按 Delete 暫時撕下"
-            ></button>
-            <button
-              class="note sage"
-              data-chapter="2"
-              aria-label="綠色便條，跳蛛圖鑑。從右下角拖開或按 Delete 暫時撕下"
-            ></button>
-            <button class="back-tab" aria-label="回到貼便條的首頁" hidden>回目錄</button>
+    <main>
+      <div class="viewport" role="region" aria-label="筆記桌面">
+        <div class="desk">
+          <div class="book">
+            <nav aria-label="章節紙籤"></nav>
+            <div class="surface">
+              <img
+                class="paper"
+                src="notebook.jpg"
+                width="1536"
+                height="1024"
+                alt="攤開的米白筆記本，左頁貼著黃色便條，右頁貼著綠色便條。"
+              />
+              <canvas id="spread" width="1536" height="1024" aria-hidden="true" hidden></canvas>
+              <div class="page-controls">
+                <button class="leaf previous" aria-label="往前翻一頁"></button
+                ><button class="leaf next" aria-label="往後翻一頁"></button>
+                <button
+                  class="note yellow"
+                  data-chapter="1"
+                  aria-label="黃色便條，新手起步。從右下角拖開或按 Delete 暫時撕下"
+                ></button>
+                <button
+                  class="note sage"
+                  data-chapter="2"
+                  aria-label="綠色便條，跳蛛圖鑑。從右下角拖開或按 Delete 暫時撕下"
+                ></button>
+                <button class="back-tab" aria-label="回到貼便條的首頁" hidden>回目錄</button>
+              </div>
+            </div>
           </div>
+          <aside aria-label="桌上工具">
+            <button data-tool="pen" aria-pressed="false">
+              <img draggable="false" src="pen.webp" alt="" /><span>鋼筆</span>
+            </button>
+            <button data-tool="eraser" aria-pressed="false">
+              <img draggable="false" src="eraser.webp" alt="" /><span>橡皮擦</span>
+            </button>
+            <button data-tool="water" aria-pressed="false">
+              <img draggable="false" src="water.webp" alt="" /><span>水杯</span>
+            </button>
+          </aside>
         </div>
       </div>
-      <aside aria-label="桌上工具">
-        <button data-tool="pen" aria-pressed="false">
-          <img draggable="false" src="pen.webp" alt="" /><span>鋼筆</span>
-        </button>
-        <button data-tool="eraser" aria-pressed="false">
-          <img draggable="false" src="eraser.webp" alt="" /><span>橡皮擦</span>
-        </button>
-        <button data-tool="water" aria-pressed="false">
-          <img draggable="false" src="water.webp" alt="" /><span>水杯</span>
-        </button>
-      </aside>
       <footer>
         <span id="hint" role="status"></span> <button id="undo" hidden>貼回便條</button>
       </footer>

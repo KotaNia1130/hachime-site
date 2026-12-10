@@ -105,7 +105,13 @@
       const radius = 34;
       const edge = Math.max(0, radius - (1 - u) * width);
       const rounding = radius - Math.sqrt(radius * radius - edge * edge);
-      const top = 45 + 7 * Math.exp(-u * 30) + rounding;
+      let top = 45 + 7 * Math.exp(-u * 30) + rounding;
+      for (const [id, [fx, fy, angle]] of flags.entries()) {
+        if (Math.abs(sx - fx) < flagWidth / 2 && available(id)) {
+          top = Math.min(top, fy + (sx - fx) * Math.tan(angle));
+          break;
+        }
+      }
       const bottom = 968 - 8 * u - rounding;
       const y = top - z * 0.04;
       const height = bottom - top + z * 0.032;
@@ -187,11 +193,26 @@
   } catch {}
   let expiryTimer;
   const available = (id) => !(hiddenUntil[id] > Date.now());
-  const tabs = chapters.map(([title, color], id) => {
+  // Positions refer to the photographed page edge in the 1536 × 1024 spread.
+  const compact = matchMedia('(max-width:760px)');
+  const shortLabels = ['首頁', '新手', '圖鑑', '飼養', '繁殖', '用品', '八目'];
+  const flags = [
+    [158, 22, -0.052],
+    [323, 18, 0.035],
+    [548, 24, -0.027],
+    [859, 23, 0.044],
+    [1044, 18, -0.034],
+    [1211, 25, 0.059],
+    [1368, 20, -0.031],
+  ];
+  const flagWidth = 54,
+    flagLength = 115;
+  const tabs = chapters.map(([title], id) => {
     const tab = document.createElement('button');
-    tab.textContent = title;
-    tab.style.setProperty('--stock', color);
-    tab.style.setProperty('--tilt', [-2, 1, -1, 2, -2, 1, -1][id] + 'deg');
+    tab.setAttribute('aria-label', title);
+    tab.title = title;
+    tab.style.left = (flags[id][0] / 1536) * 100 + '%';
+    tab.style.top = (flags[id][1] / 1024) * 100 + '%';
     tab.addEventListener('click', () => go(id * chapterSize, true));
     nav.append(tab);
     return tab;
@@ -205,9 +226,64 @@
   let before = sheet(),
     after = sheet();
   const resting = sheet();
+  function drawFlags(g, pageNumber) {
+    flags.forEach(([x, y, angle], id) => {
+      if (!available(id)) return;
+      g.save();
+      g.translate(x, y);
+      g.rotate(angle);
+      const width = flagWidth,
+        length = flagLength;
+      // One translucent strip crosses the edge. The unsupported tip casts a
+      // shadow; the adhesive length lets the original paper grain show through.
+      const freeEnd = 45 - y;
+      g.fillStyle = 'rgba(63,48,28,.13)';
+      g.fillRect(-width / 2 + 2, 2, width, freeEnd);
+      g.beginPath();
+      g.moveTo(-width / 2, 1);
+      g.lineTo(width / 2, -0.5);
+      g.lineTo(width / 2 - 0.6, length);
+      g.lineTo(-width / 2 + 0.6, length - 1);
+      g.closePath();
+      g.clip();
+      const translucent = g.createLinearGradient(0, freeEnd - 1, 0, freeEnd + 7);
+      const tint = chapters[id][1];
+      translucent.addColorStop(0, tint + 'fa');
+      translucent.addColorStop(0.35, tint + 'df');
+      translucent.addColorStop(1, tint + 'a9');
+      g.fillStyle = translucent;
+      g.fillRect(-width / 2, -2, width, length + 4);
+      g.globalAlpha = 0.1;
+      g.globalCompositeOperation = 'multiply';
+      g.drawImage(image, 250 + id * 12, 720, width, length, -width / 2, 0, width, length);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = '#fff9';
+      g.fillRect(-width / 2, 0, 1, length);
+      g.fillStyle = '#51472f22';
+      g.fillRect(width / 2 - 1, 0, 1, length);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = (compact.matches ? 30 : 19) + 'px "Noto Serif CJK TC",serif';
+      g.fillStyle = '#3d4033';
+      const label = compact.matches ? shortLabels[id] : chapters[id][0];
+      const spacing = compact.matches ? 33 : 20;
+      [...label].forEach((c, i) => g.fillText(c, 0, freeEnd + spacing * 0.7 + i * spacing));
+      if (chapterOf(pageNumber) === id) {
+        g.fillStyle = '#46513b';
+        g.beginPath();
+        g.arc(0, freeEnd * 0.5, 2.5, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+    });
+  }
   function paintBase(g, p) {
     g.drawImage(clean, 0, 0);
-    if (p !== 0) return;
+    if (p === 0) paintNotes(g);
+    drawFlags(g, p);
+  }
+  function paintNotes(g) {
     for (const n of notes) {
       if (!available(n.id)) continue;
       const moving = peel?.id === n.id && peel.distance > 0;
@@ -324,7 +400,8 @@
             : missing
               ? '撕下的章節會在 30 秒後貼回。'
               : page === 0
-                ? '點便條翻到章節，從便條右下角拖開可以撕下。'
+                ? (matchMedia('(max-width:760px)').matches ? '左右滑動看桌面。' : '') +
+                  '點便條翻到章節，從便條右下角拖開可以撕下。'
                 : chapters[id][0] + '　·　點頁邊翻頁，點紙籤跳章節。';
     image.alt =
       page === 0
@@ -744,6 +821,10 @@
     if (reduced.matches) endRoute();
   });
   addEventListener('pagehide', () => ink.save());
+  compact.addEventListener('change', () => {
+    if (!route) rest();
+    sync();
+  });
   canvas.hidden = false;
   rest();
   sync();
