@@ -342,6 +342,57 @@
 .cover-note .cover-content {
   position: relative;
 }
+/* The paper moves around the tape. The outer link keeps its hit area. */
+#board [data-open] {
+  --sheet-rise: 0px;
+  --sheet-turn: 0deg;
+  --ink-rise: 0px;
+  --edge-shadow: 0px 0px 0px transparent;
+  filter: drop-shadow(var(--edge-shadow));
+  transition: filter 150ms ease-out;
+}
+#board .cover-note::after,
+#board .development-note::before {
+  translate: 0 var(--sheet-rise);
+  rotate: var(--sheet-turn);
+  transition:
+    translate 150ms ease-out,
+    rotate 150ms ease-out;
+}
+#board [data-open] > :is(.paper-topline, .cover-content, .cover-footer, h2, .development-body) {
+  translate: 0 var(--ink-rise);
+  transition: translate 150ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace:not(.dragging) #board [data-open]:hover {
+    --sheet-rise: -6px;
+    --ink-rise: -3px;
+    --sheet-turn: -0.65deg;
+    --edge-shadow: 1px 8px 5px #423c2c38;
+  }
+}
+.workspace:not(.dragging) #board [data-open]:is(:active, .is-pressed):not(:has(a:active)) {
+  --sheet-rise: 2px;
+  --ink-rise: 2px;
+  --sheet-turn: 0deg;
+  --edge-shadow: 0 1px 1px #423c2c30;
+}
+#board [data-open]:is(:active, .is-pressed),
+#board [data-open]:is(:active, .is-pressed)::after,
+#board [data-open]:is(:active, .is-pressed)::before,
+#board [data-open]:is(:active, .is-pressed) > * {
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  #board [data-open],
+  #board [data-open]::before,
+  #board [data-open]::after,
+  #board [data-open] > :is(.paper-topline, .cover-content, .cover-footer, h2, .development-body) {
+    translate: none;
+    rotate: none;
+    transition: none;
+  }
+}
 .section-mark {
   font: 600 32px/1.5 var(--title-font);
 }

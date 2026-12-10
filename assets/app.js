@@ -866,13 +866,15 @@
       moved: false,
       card: e.target.closest('[data-open]'),
     };
+    drag.card?.classList.add('is-pressed');
     viewport.setPointerCapture(e.pointerId);
   });
   viewport.addEventListener('pointermove', (e) => {
     if (!drag || drag.pointer !== e.pointerId) return;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > 7) {
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 7) {
+      drag.card?.classList.remove('is-pressed');
       drag.moved = true;
       viewport.classList.add('dragging');
       collapseHint();
@@ -889,6 +891,7 @@
   function endDrag(e) {
     if (!drag || drag.pointer !== e.pointerId) return;
     const card = !drag.moved ? drag.card : null;
+    drag.card?.classList.remove('is-pressed');
     drag = null;
     viewport.classList.remove('dragging');
     if (viewport.hasPointerCapture(e.pointerId)) viewport.releasePointerCapture(e.pointerId);
@@ -898,12 +901,14 @@
     }
   }
   viewport.addEventListener('pointerup', endDrag);
-  viewport.addEventListener('pointercancel', (e) => {
-    if (drag) {
-      drag = null;
-      viewport.classList.remove('dragging');
-    }
-  });
+  function cancelDrag(e) {
+    if (drag?.pointer !== e.pointerId) return;
+    drag.card?.classList.remove('is-pressed');
+    drag = null;
+    viewport.classList.remove('dragging');
+  }
+  viewport.addEventListener('pointercancel', cancelDrag);
+  viewport.addEventListener('lostpointercapture', cancelDrag);
   $$('#board [data-open]').forEach((n) =>
     n.addEventListener('keydown', (e) => {
       if (e.target !== n) return;
