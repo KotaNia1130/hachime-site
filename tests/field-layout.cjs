@@ -7,7 +7,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   const context=await browser.newContext({viewport:{width,height:900},hasTouch:true});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
   await page.addInitScript(()=>{sessionStorage.setItem('hachime-welcome-seen-v2','1');sessionStorage.setItem('hachime-entry-seen-v1','1');});
   await page.goto(base);await page.evaluate(()=>document.fonts.ready);
-  assert(await page.evaluate(()=>[...document.fonts].some(f=>f.family==='Hachime Note Hand'&&f.status==='loaded')),'local handwriting loads without external fonts');
+  assert(await page.evaluate(()=>['Field Title','Field Text','Field Margin'].every(name=>[...document.fonts].some(f=>f.family===name&&f.status==='loaded'))),'local handwriting loads without external fonts');
   await page.waitForFunction(()=>[...document.querySelectorAll('.brand-collage img,.specimen-strip img')].every(i=>i.complete&&i.naturalWidth>0));
   async function panTo(selector){
    const target=await page.locator(selector).boundingBox(),v=await page.locator('#viewport').boundingBox();

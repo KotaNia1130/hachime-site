@@ -1,14 +1,27 @@
 /* V0.28: an inviting observation desk, with deliberate type and on-demand detail. */
 @font-face {
-  font-family: 'Hachime Note Hand';
-  src: url('../fonts/hachime-note-hand.ttf') format('truetype');
+  font-family: 'Field Title';
+  src: url('../fonts/field-title.woff') format('woff');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Field Text';
+  src: url('../fonts/field-text.woff') format('woff');
   font-weight: 400;
-  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Field Margin';
+  src: url('../fonts/field-margin.woff') format('woff');
+  font-weight: 400;
   font-display: swap;
 }
 :root {
-  --note-hand: 'Hachime Note Hand', HachimeFieldHand, 'Noto Sans TC', sans-serif;
-  --reading-font: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  --title-font: 'Field Title', 'Noto Serif TC', serif;
+  --reading-font: 'Field Text', 'PingFang TC', sans-serif;
+  --margin-font: 'Field Margin', var(--reading-font);
+  --ui-font: 'Noto Sans TC', sans-serif;
   --field-green: #294f3d;
   --field-rust: #90533c;
 }
@@ -52,10 +65,10 @@
   letter-spacing: 0.08em;
 }
 .notebook-intro .home-core h1 {
-  font-family: var(--note-hand);
+  font-family: var(--title-font);
   font-size: 66px;
   line-height: 1.35;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.02em;
   margin: 26px 0 18px;
   font-synthesis: none;
@@ -77,7 +90,7 @@
   border-radius: 6px 6px 12px 6px;
   padding: 15px 22px;
   min-height: 62px;
-  font: 500 19px/1.5 var(--reading-font);
+  font: 500 19px/1.5 var(--ui-font);
   text-decoration: none;
 }
 #board .home-actions .subtle {
@@ -96,8 +109,8 @@
 .collage-kicker {
   left: 45px;
   top: 0;
-  font-family: var(--note-hand);
-  font-size: 25px;
+  font-family: var(--margin-font);
+  font-size: 33px;
   letter-spacing: 0.02em;
 }
 .spider-photo {
@@ -135,7 +148,7 @@
   background: #fffdf3;
   color: #294f3d;
   box-shadow: 0 3px 14px #17322530;
-  font: 500 16px/1.4 var(--reading-font);
+  font: 500 16px/1.4 var(--ui-font);
   cursor: pointer;
   transform: rotate(-3deg);
   transition: background 120ms ease-out;
@@ -174,7 +187,7 @@
   animation: observation-in 220ms ease-out both;
 }
 .observation-slip .field-hand {
-  font: 400 29px/1.5 var(--note-hand);
+  font: 400 36px/1.35 var(--margin-font);
   color: #90533c;
 }
 .observation-slip p {
@@ -210,8 +223,8 @@
   padding-top: 9px;
 }
 .cover-note .cover-content h2 {
-  font-family: var(--note-hand) !important;
-  font-weight: 400 !important;
+  font-family: var(--title-font) !important;
+  font-weight: 600 !important;
   font-synthesis: none;
   font-size: 36px;
   line-height: 1.35;
@@ -240,7 +253,7 @@
   position: relative;
 }
 .section-mark {
-  font: 400 32px/1.5 var(--note-hand);
+  font: 600 32px/1.5 var(--title-font);
 }
 .section-mark small {
   font: 400 16px/1.7 var(--reading-font);
@@ -293,7 +306,7 @@
 }
 .development-note h2,
 .updates-note h2 {
-  font: 500 28px/1.5 var(--reading-font);
+  font: 600 28px/1.5 var(--title-font);
 }
 .development-copy {
   font-size: 17px;
@@ -318,6 +331,14 @@
 .shop-shortcuts small {
   font-size: 14px;
 }
+.workspace .cover-note .cover-content p {
+  font-family: var(--reading-font) !important;
+}
+.development-copy,
+.detail-view :is(p, li, dd, figcaption, summary),
+.welcome-dialog p {
+  font-family: var(--reading-font);
+}
 /* Content stays still while people read. Paper edges frame the document lightly. */
 .detail-view {
   background: #f0f0e7;
@@ -326,8 +347,12 @@
   border-top: 2px solid #5c7862;
   box-shadow: none;
 }
-.detail-view .paper h2 {
-  font-weight: 500;
+.site-header .logo-text strong,
+.detail-view .paper h2,
+.detail-view .paper h3,
+.cart-drawer h2 {
+  font-family: var(--title-font);
+  font-weight: 600;
 }
 .detail-view .paper p,
 .detail-view .paper li {
@@ -352,7 +377,7 @@
   padding-bottom: 36px;
 }
 .guide-chapter h3 {
-  font: 500 25px/1.5 var(--reading-font);
+  font: 600 25px/1.5 var(--title-font);
 }
 .guide-check {
   background: transparent;
@@ -383,7 +408,7 @@
   display: none;
 }
 .welcome-dialog h2 {
-  font: 400 30px/1.5 var(--note-hand);
+  font: 600 30px/1.5 var(--title-font);
 }
 .welcome-actions #welcomeStart {
   background: #294f3d;
@@ -454,7 +479,7 @@
   .collage-kicker {
     left: 0;
     top: -45px;
-    font-size: 24px;
+    font-size: 30px;
   }
   .spider-photo {
     top: 0;
@@ -505,7 +530,7 @@
     padding-left: 14px;
   }
   .observation-slip .field-hand {
-    font-size: 25px;
+    font-size: 30px;
   }
   .observation-slip p {
     font-size: 17px;
