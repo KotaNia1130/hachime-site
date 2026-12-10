@@ -2,7 +2,7 @@
   box-sizing: border-box;
 }
 html {
-  background: #baa992 url('desk.jpg');
+  background: #886343;
   color: #382f24;
   font:
     16px/1.5 Georgia,
@@ -34,19 +34,20 @@ button:focus-visible {
   overscroll-behavior-x: contain;
 }
 .desk {
-  --book-width: clamp(750px, 88vw, 1850px);
+  --book-width: clamp(650px, 80vw, 1850px);
+  background: #936a46 url('oak.webp') center center / cover no-repeat;
   position: relative;
   width: 100%;
-  min-height: 88svh;
+  min-height: 100svh;
   display: grid;
   grid-template-columns: var(--book-width) 1fr;
   align-content: center;
-  padding-block: clamp(20px, 3vw, 52px) 8px;
+  padding: clamp(46px, 6vw, 110px) 0 12px clamp(46px, 7.4vw, 150px);
   overflow: clip;
 }
 .book {
   width: var(--book-width);
-  margin-left: calc(var(--book-width) * -0.025);
+  margin-left: 0;
   position: relative;
   aspect-ratio: 1.5;
   isolation: isolate;
@@ -62,10 +63,7 @@ button:focus-visible {
   display: block;
 }
 .surface {
-  mask-image:
-    linear-gradient(to right, transparent, #000 1.8%, #000 98.2%, transparent),
-    linear-gradient(to bottom, transparent, #000 1.6%, #000 99%, transparent);
-  mask-composite: intersect;
+  filter: drop-shadow(1px 2px 1px #38261680) drop-shadow(4px 10px 6px #29180d64);
 }
 /* The flags are painted into the paper. These targets follow the same coordinates. */
 nav {
@@ -77,8 +75,7 @@ nav {
 nav button {
   position: absolute;
   pointer-events: auto;
-  width: 4.4%;
-  height: 11.6%;
+  width: 4.9%;
   background: transparent;
   transform: translateX(-50%);
 }
@@ -170,18 +167,18 @@ aside img {
 }
 /* Sizes share the notebook's scale: a 14 cm pen beside a 30 cm spread. */
 aside [data-tool='water'] {
-  top: -12%;
+  top: -13%;
   right: calc(var(--book-width) * -0.09);
   width: calc(var(--book-width) * 0.29);
   aspect-ratio: 1;
   --angle: 6deg;
 }
 aside [data-tool='pen'] {
-  left: -23%;
+  left: -33%;
   top: 28%;
   height: calc(var(--book-width) * 0.45);
   width: calc(var(--book-width) * 0.2);
-  --angle: 12deg;
+  --angle: 16deg;
 }
 aside [data-tool='eraser'] {
   left: 6%;
@@ -248,10 +245,15 @@ aside button.in-hand img {
 }
 footer {
   grid-column: 1/-1;
+  position: relative;
+  justify-self: center;
+  background: #f3e8ceeb;
+  margin: 12px 0 0;
+  box-shadow: 1px 2px 2px #49321f50;
+  transform: rotate(-0.5deg);
   text-align: center;
   font-size: 14px;
-  min-height: 2.5em;
-  padding: 4px;
+  padding: 5px 13px;
 }
 #undo {
   text-decoration: underline;
@@ -259,10 +261,12 @@ footer {
 @media (max-width: 760px) {
   .desk {
     --book-width: clamp(665px, 135vw, 910px);
-    width: var(--book-width);
-    min-height: 0;
+    width: calc(var(--book-width) + 38px);
+    min-height: 100svh;
+    align-content: center;
+    background-position: 20% center;
     grid-template-columns: 100%;
-    padding: clamp(40px, 8svh, 86px) 0 145px;
+    padding: clamp(60px, 10svh, 108px) 0 22px 30px;
   }
   .book,
   aside {
@@ -298,8 +302,13 @@ footer {
     touch-action: pan-x pan-y pinch-zoom;
   }
   footer {
+    position: sticky;
+    left: 10px;
+    justify-self: start;
+    max-width: calc(100vw - 36px);
+    margin-top: 153px;
     font-size: 13px;
-    padding: 8px 14px;
+    padding: 5px 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
