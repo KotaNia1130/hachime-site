@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>空白筆記本紙材樣張｜八目</title>
+    <style>
+      html {
+        background: #b4a38c url('desk.jpg') repeat;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+      }
+      img {
+        display: block;
+        width: min(100%, 150vh, 1536px);
+        width: min(100%, 150svh, 1536px);
+        height: auto;
+        mask-image: linear-gradient(to right, transparent, black 1.8%, black 98.2%, transparent),
+          linear-gradient(to bottom, transparent, black 2%, black 99%, transparent);
+        mask-composite: intersect;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="notebook.jpg" width="1536" height="1024" alt="攤開的米白線裝筆記本。左頁貼著淡黃色方形便條，右頁貼著鼠尾草綠便條，紙面都留白。" />
+    </main>
+  </body>
+</html>
