@@ -21,6 +21,10 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   for(const route of ['home','beginner','atlas','knowledge','breeding','shop','development','about']){await menu(route);assert(await p.locator(route==='home'?'#viewport':`[data-page="${route}"]`).isVisible());}
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
+ // A bookmarked category can start outside the horizontal navigation rail.
+ await p.setViewportSize({width:390,height:844});await p.goto(base+'#about');
+ await p.waitForFunction(()=>{const tab=document.querySelector('.top-nav [aria-current="page"]'),rail=document.querySelector('.top-nav').getBoundingClientRect();if(!tab)return false;const box=tab.getBoundingClientRect();return tab.dataset.go==='about'&&box.left>=rail.left-1&&box.right<=rail.right+1;});
+ await p.setViewportSize({width:1440,height:900});
  await menu('development');assert(await p.locator('[data-page="development"]').isVisible());
  assert(await p.locator('#detailScroll').evaluate(e=>e.scrollWidth<=e.clientWidth));await p.reload();assert(await p.locator('[data-page="development"]').isVisible());await p.locator('.development-article [data-go="shop/equipment"]').click();assert(await p.locator('[data-shop="equipment"]').isVisible());
  await menu('home');await p.locator('#fitBoard').click();await p.locator('.update-list [data-go="beginner"]').click();assert(await p.locator('[data-page="beginner"]').isVisible());

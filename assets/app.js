@@ -694,6 +694,16 @@
         : '讀〈' + guide[chapter - 1].title + '〉 →';
     });
   }
+  function revealCurrentTab() {
+    const nav = $('.top-nav');
+    const tab = nav.querySelector('[aria-current="page"]');
+    if (tab && nav.scrollWidth > nav.clientWidth) {
+      const rail = nav.getBoundingClientRect();
+      const label = tab.getBoundingClientRect();
+      if (label.left < rail.left) nav.scrollLeft += label.left - rail.left - 6;
+      else if (label.right > rail.right) nav.scrollLeft += label.right - rail.right + 6;
+    }
+  }
   function navigate(value, updateUrl = true, state = null, turn = true) {
     const route = resolveRoute(value),
       id = route.page,
@@ -768,6 +778,7 @@
       if (active) el.setAttribute('aria-current', 'page');
       else el.removeAttribute('aria-current');
     });
+    revealCurrentTab();
     if (updateUrl) {
       if (location.hash !== '#' + route.id) history.pushState(state, '', '#' + route.id);
       else history.replaceState(state, '', '#' + route.id);
@@ -980,6 +991,7 @@
       if (lastCompact !== compactHome.matches) viewport.classList.add('reading-home');
       lastCompact = compactHome.matches;
       lastMobile = mobile();
+      revealCurrentTab();
       if (changed) focusHome();
       else if (detailView.hidden) apply();
     }, 90);
