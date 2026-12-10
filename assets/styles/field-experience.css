@@ -306,7 +306,7 @@
   --paper-tilt: -2deg;
 }
 .beginner-cover::after {
-  background: #eee0a5 !important;
+  background: var(--corner-light), #eee0a5 !important;
   box-shadow: 3px 5px 12px #4e523a14;
 }
 .beginner-cover .cover-content {
@@ -342,127 +342,110 @@
 .cover-note .cover-content {
   position: relative;
 }
-/* The tape mount uses the same coordinate system and pivot as the paper.
-   Only the loose end bends; the note itself remains a stationary hit target. */
+/* A taped sheet bends at its free edge. Keep the tape, type and hit area still. */
+@property --paper-curl {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
 #board [data-open] {
-  --sheet-rise: 0px;
-  --sheet-turn: 0deg;
-  --ink-rise: 0px;
-  --tape-curl: 0deg;
-  --tape-bend: 0deg;
-  --tape-glint: transparent;
-  --release-time: 230ms;
-  --edge-shadow: 0px 0px 0px transparent;
-  filter: drop-shadow(var(--edge-shadow));
-  transition: filter var(--release-time) ease-out;
+  --paper-curl: 0;
+  --corner-light: radial-gradient(
+    ellipse 100px 40px at 100% 100%,
+    rgb(122 102 66 / calc(0.14 * var(--paper-curl))) 4%,
+    rgb(255 253 239 / calc(0.72 * var(--paper-curl))) 40%,
+    rgb(146 122 79 / calc(0.08 * var(--paper-curl))) 70%,
+    transparent
+  );
+  transition: --paper-curl 220ms cubic-bezier(0.2, 0.65, 0.3, 1);
 }
 #board .cover-note::after,
-#board .development-note::before,
-#board .tape-mount {
-  translate: 0 var(--sheet-rise);
-  rotate: var(--sheet-turn);
-  transition:
-    translate var(--release-time) ease-out,
-    rotate var(--release-time) ease-out;
+#board .development-note::before {
+  transform: rotate(var(--paper-tilt, 0.7deg));
+  border-bottom-right-radius: calc(65px * var(--paper-curl)) calc(19px * var(--paper-curl));
+  box-shadow: 2px 3px 7px #514b351b;
 }
-#board [data-open] > :is(.paper-topline, .cover-content, .cover-footer, h2, .development-body) {
-  translate: 0 var(--ink-rise);
-  transition: translate var(--release-time) ease-out;
-}
-#board .tape-mount {
+/* The contact shadow is confined to the lifted corner, below the paper. */
+#board .cover-note::before,
+#board .development-note::after {
+  content: '';
+  display: block;
   position: absolute;
   inset: 0;
-  z-index: 3;
+  width: auto;
+  height: auto;
   pointer-events: none;
+  z-index: -2;
+  background: radial-gradient(ellipse closest-side, #51473568, transparent) right 0 bottom 0 / 94px
+    15px no-repeat;
+  border: 0;
+  box-shadow: none;
+  transform: rotate(var(--paper-tilt, 0.7deg)) translateY(calc(9px * var(--paper-curl)));
+  opacity: var(--paper-curl);
 }
-#board .atlas-cover::before,
-#board .development-note::after {
-  content: none;
+#board .atlas-cover {
+  --paper-tilt: -1deg;
 }
-.note-tape {
+#board .development-note {
+  --paper-tilt: -1deg;
+}
+#board .note-tape {
   position: absolute;
+  pointer-events: none;
+  z-index: 2;
   top: -13px;
   left: 60%;
   width: 86px;
   height: 28px;
   transform: rotate(var(--tape-angle, -6deg));
+  background: var(--tape-color, #d5c89ca6);
+  clip-path: polygon(
+    1% 0,
+    100% 2%,
+    99% 25%,
+    100% 49%,
+    99% 74%,
+    100% 100%,
+    0 98%,
+    1% 72%,
+    0 48%,
+    1% 24%
+  );
 }
-.knowledge-cover .note-tape {
+#board .knowledge-cover .note-tape {
   left: 10%;
   --tape-color: #adbd9fb8;
 }
-.atlas-cover .note-tape {
+#board .atlas-cover .note-tape {
   left: auto;
   right: 50px;
   --tape-color: #9eaf8bb0;
   --tape-angle: 5deg;
 }
-.development-note .note-tape {
+#board .development-note .note-tape {
   --tape-color: #c9bd94ba;
   --tape-angle: 5deg;
 }
-.note-tape::before,
-.note-tape::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background-color: var(--tape-color, #d5c89cbd);
-}
-.note-tape::before {
-  left: 0;
-  width: 45%;
-  clip-path: polygon(2% 0, 100% 0, 100% 100%, 0 100%, 3% 77%, 0 54%, 3% 29%);
-}
-.note-tape::after {
-  left: 45%;
-  right: 0;
-  transform-origin: left center;
-  transform: perspective(110px) rotateY(var(--tape-curl)) skewY(var(--tape-bend));
-  box-shadow:
-    inset -8px 2px 12px var(--tape-glint),
-    2px 3px 3px var(--tape-shade, transparent);
-  border-radius: 0 2px 3px 0;
-  transition:
-    transform var(--release-time) ease-out,
-    box-shadow var(--release-time) ease-out;
-}
 @media (hover: hover) and (pointer: fine) {
-  .workspace:not(.dragging) #board [data-open]:hover {
-    --sheet-rise: -9px;
-    --ink-rise: -5px;
-    --sheet-turn: -1deg;
-    --tape-curl: -38deg;
-    --tape-bend: -14deg;
-    --tape-glint: #fffbe590;
-    --tape-shade: #65543240;
-    --edge-shadow: 1px 8px 5px #423c2c38;
+  .workspace:not(.dragging) #board [data-open]:hover:not(:has(a:hover)) {
+    --paper-curl: 1;
   }
 }
 .workspace:not(.dragging) #board [data-open]:is(:active, .is-pressed):not(:has(a:active)) {
-  --release-time: 70ms;
-  --tape-curl: -48deg;
-  --tape-bend: -18deg;
-  --tape-glint: #fffbe5a0;
-  --tape-shade: #65543250;
-  --sheet-rise: -12px;
-  --ink-rise: -7px;
-  --sheet-turn: -1.25deg;
-  --edge-shadow: 2px 10px 6px #423c2c45;
+  --paper-curl: 1.18;
+  transition-duration: 90ms;
 }
 @media (prefers-reduced-motion: reduce) {
-  #board .tape-mount,
-  #board [data-open],
-  #board [data-open]::before,
-  #board [data-open]::after,
-  #board [data-open] > :is(.paper-topline, .cover-content, .cover-footer, h2, .development-body) {
-    translate: none;
-    rotate: none;
+  #board [data-open] {
     transition: none;
   }
-  #board .note-tape::after {
-    transform: none;
-    transition: none;
+  #board .cover-note::after,
+  #board .development-note::before {
+    border-bottom-right-radius: 0;
+  }
+  #board .cover-note::before,
+  #board .development-note::after {
+    transform: rotate(var(--paper-tilt, 0.7deg));
   }
 }
 .section-mark {
