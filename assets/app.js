@@ -86,13 +86,21 @@
       (input) => (input.checked = completed.includes(+input.dataset.guideRead)),
     );
   }
-  $('#guideContent').innerHTML =
-    guide
-      .map(
-        (a, i) =>
-          `<section class="guide-chapter" aria-labelledby="guide-chapter-${i + 1}"><h3 id="guide-chapter-${i + 1}">${a.title}</h3><p>${a.desc}</p><ul>${a.bullets.map((t) => `<li>${t}</li>`).join('')}</ul><label class="guide-check"><input data-guide-read="${i}" type="checkbox"> ${a.check}</label><p class="cross-links"><a data-go="${a.route}" href="#${a.route}">${a.link} ↗</a></p></section>`,
-      )
-      .join('') + '<p class="chapter-caption">閱讀進度會保留在這個瀏覽器。</p>';
+  $('#guideContent').innerHTML = guide
+    .map((chapter, index) => {
+      const next = guide[index + 1];
+      const nextLink = next
+        ? `<a class="next-chapter" href="#beginner/${index + 2}" data-go="beginner/${index + 2}">下一篇｜${next.title} →</a>`
+        : '';
+      return `<section class="guide-chapter" aria-labelledby="guide-chapter-${index + 1}">
+      <h3 id="guide-chapter-${index + 1}">${chapter.title}</h3>
+      <p>${chapter.desc}</p><ul>${chapter.bullets.map((item) => `<li>${item}</li>`).join('')}</ul>
+      <p class="chapter-links">${nextLink}<a href="#${chapter.route}" data-go="${chapter.route}">${chapter.link} ↗</a></p>
+      <label class="guide-check"><input data-guide-read="${index}" type="checkbox"> ${chapter.check}</label>
+    </section>`;
+    })
+    .join('');
+  $('.guide-chapter').append($('.reading-progress'));
   $('#guideContent').addEventListener('change', (e) => {
     const input = e.target.closest('[data-guide-read]');
     if (!input) return;
@@ -329,7 +337,8 @@
     drag = null,
     raf = 0,
     lastRoute = 'home',
-    overviewFocus = null;
+    overviewFocus = null,
+    needsHomeLayout = false;
   function closeBookMenu() {
     $('#bookSidebar').classList.remove('is-open');
     $('#bookMenuToggle').setAttribute('aria-expanded', 'false');
@@ -365,6 +374,8 @@
   const boardSize = () => ({ w: board.offsetWidth, h: board.offsetHeight });
   const bounds = () => ({ w: viewport.clientWidth, h: viewport.clientHeight });
   const mobile = () => window.matchMedia('(max-width:600px)').matches;
+  const compactHome = matchMedia('(max-width: 1100px)');
+  const readingHome = () => compactHome.matches && viewport.classList.contains('reading-home');
   function clamp() {
     const { w, h } = bounds(),
       { w: bw, h: bh } = boardSize();
@@ -377,6 +388,12 @@
   // CSS zoom performs layout at target size instead of scaling a cached text layer.
   // Offsets are in zoomed CSS coordinates; pan/zoom math remains in viewport pixels.
   function apply() {
+    if (readingHome()) {
+      board.style.removeProperty('zoom');
+      board.style.removeProperty('left');
+      board.style.removeProperty('top');
+      return;
+    }
     clamp();
     board.style.zoom = scale;
     board.style.left = `${Math.round(panX / scale)}px`;
@@ -412,6 +429,13 @@
     apply();
   }
   function focusHome() {
+    needsHomeLayout = viewport.hidden;
+    if (needsHomeLayout) return;
+    if (readingHome()) {
+      apply();
+      viewport.scrollTop = 0;
+      return;
+    }
     const { w, h } = bounds();
     if (mobile()) {
       scale = Math.min(1, w / 420);
@@ -424,13 +448,29 @@
     }
     apply();
   }
+  let readingPosition = 0;
+  $('#exploreDesk').addEventListener('click', () => {
+    readingPosition = viewport.scrollTop;
+    viewport.classList.remove('reading-home');
+    viewport.scrollTop = 0;
+    focusHome();
+    $('#readHome').focus();
+  });
+  $('#readHome').addEventListener('click', () => {
+    viewport.classList.add('reading-home');
+    apply();
+    viewport.scrollTop = readingPosition;
+    $('#exploreDesk').focus({ preventScroll: true });
+  });
   const observationToggle = $('#observationToggle'),
     eyeObservation = $('#eyeObservation');
   function setObservation(open) {
     observationToggle.setAttribute('aria-expanded', String(open));
     observationToggle.querySelector('span').textContent = open ? '−' : '＋';
     eyeObservation.hidden = !open;
-    if (open && mobile()) {
+    if (open && readingHome()) {
+      eyeObservation.scrollIntoView({ block: 'nearest' });
+    } else if (open && mobile()) {
       // Keep the revealed note in view without requiring a second gesture.
       requestAnimationFrame(() => {
         if (eyeObservation.hidden) return;
@@ -688,7 +728,8 @@
       });
     } else
       requestAnimationFrame(() => {
-        apply();
+        if (needsHomeLayout) focusHome();
+        else apply();
         if (wasDetail && overviewFocus?.isConnected) overviewFocus.focus({ preventScroll: true });
       });
     $$('[data-go]:not([data-section])').forEach((el) => {
@@ -741,12 +782,17 @@
   });
   $('#hintClose').addEventListener('click', collapseHint);
   $('#hintReopen').addEventListener('click', reopenHint);
-  // The notebook is a draggable UI, not a selectable document.
-  // Prevent native selection and image dragging without affecting details.
-  viewport.addEventListener('selectstart', (e) => e.preventDefault());
-  viewport.addEventListener('dragstart', (e) => e.preventDefault());
+  viewport.addEventListener('click', (event) => {
+    if (!readingHome() || event.target.closest('a,button,input,summary')) return;
+    const card = event.target.closest('[data-open]');
+    if (card) navigate(card.dataset.open);
+  });
+  for (const type of ['selectstart', 'dragstart'])
+    viewport.addEventListener(type, (event) => {
+      if (!readingHome()) event.preventDefault();
+    });
   viewport.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !e.isPrimary) return;
+    if (readingHome() || e.button !== 0 || !e.isPrimary) return;
     if (e.target.closest('button,a,input,textarea,select,summary')) return;
     // Prevent text highlighting from the very first pixel of a drag.
     // Cover-note taps still open on pointerup; keyboard activation remains supported.
@@ -807,6 +853,7 @@
   viewport.addEventListener(
     'wheel',
     (e) => {
+      if (readingHome()) return;
       e.preventDefault();
       collapseHint();
       const r = viewport.getBoundingClientRect();
@@ -839,6 +886,7 @@
       }
     }
     if (
+      readingHome() ||
       !detailView.hidden ||
       drawer.classList.contains('open') ||
       e.target.closest('input,button,a,textarea,select')
@@ -871,11 +919,14 @@
     }
   });
   let resizeTimer,
-    lastMobile = mobile();
+    lastMobile = mobile(),
+    lastCompact = compactHome.matches;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      const changed = lastMobile !== mobile();
+      const changed = lastMobile !== mobile() || lastCompact !== compactHome.matches;
+      if (lastCompact !== compactHome.matches) viewport.classList.add('reading-home');
+      lastCompact = compactHome.matches;
       lastMobile = mobile();
       if (changed) focusHome();
       else if (detailView.hidden) apply();

@@ -9,7 +9,7 @@
     <title>八目 HACHIME｜跳蛛圖鑑與飼養筆記</title>
     <link rel="stylesheet" href="./assets/styles/base.css" />
     <link rel="stylesheet" href="./assets/styles/notebook.css?v=notebook-1" />
-    <link rel="stylesheet" href="./assets/styles/field-experience.css?v=2" />
+    <link rel="stylesheet" href="./assets/styles/field-experience.css?v=3" />
     <script src="./assets/welcome.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -64,11 +64,7 @@
       </button>
     </header>
     <main id="workspace" class="main-area" tabindex="-1">
-      <div
-        class="workspace"
-        id="viewport"
-        aria-label="完整筆記桌面。拖曳或縮放探索，點擊便條開啟內容。"
-      >
+      <div class="workspace reading-home" id="viewport" aria-label="八目觀察手帖首頁">
         <div class="infinite-sheet" id="board">
           <div class="board-corner">八目觀察手帖 <span>HACHIME / FIELD NOTES</span></div>
           <div class="binding-marks" aria-hidden="true"></div>
@@ -144,24 +140,19 @@
           <section
             id="beginnerNote"
             class="paper cover-note beginner-cover"
-            data-open="beginner"
+            data-open="beginner/1"
             role="link"
             tabindex="0"
-            aria-label="開啟新手起步"
+            aria-label="養跳蛛，也要照顧活餌嗎？閱讀〈養之前，先想一想〉"
           >
             <span class="tape" aria-hidden="true"></span>
             <div class="paper-topline"><span>給第一次想養的你</span></div>
             <div class="cover-content">
-              <h2>第一次養跳蛛</h2>
-              <p>從準備開始，一步一步來。</p>
-              <ol class="journey-preview">
-                <li>日常照顧怎麼安排</li>
-                <li>怎麼選物種、準備環境</li>
-                <li>接回後，要觀察什麼</li>
-              </ol>
+              <h2>養跳蛛，也要照顧活餌嗎？</h2>
+              <p>接牠回家前，先想好活餌從哪裡來、平常由誰照顧。</p>
             </div>
             <div class="cover-footer">
-              <span>七篇短筆記，隨時回來看</span><span>打開新手指南</span>
+              <span>新手指南・第一篇</span><span>養之前，先想一想 ↗</span>
             </div>
           </section>
           <div class="section-mark observation-mark" aria-hidden="true">
@@ -383,6 +374,7 @@
               ><button type="button" disabled><b>Instagram</b><span>準備中</span></button>
             </div>
           </div>
+          <button id="exploreDesk" type="button">探索筆記桌面</button>
           <div class="paper-end" aria-hidden="true">HACHIME / FIELD NOTEBOOK</div>
         </div>
       </div>
@@ -401,26 +393,19 @@
           <div class="detail-page" data-page="beginner" hidden>
             <section aria-labelledby="beginnerTitle" class="paper beginner-sheet" id="beginner">
               <span aria-hidden="true" class="tape tape-green"></span>
-              <div class="paper-topline"><span>BEGINNER</span><span>入門</span></div>
               <div class="paper-heading">
                 <div>
                   <h2 id="beginnerTitle">新手起步</h2>
                   <p>從飼養前的準備，到帶回家後的日常照顧。</p>
                 </div>
               </div>
-              <div class="guide-reading-note">
-                <p>
-                  先讀第一篇，或從章節目錄挑你想了解的事。<span class="mobile-chapter-tip"
-                    >手機可按上方「章節」選擇。</span
-                  >
-                </p>
-                <details class="reading-progress">
-                  <summary>我的閱讀紀錄</summary>
-                  <p id="guideProgress" class="fine-print" aria-live="polite"></p>
-                  <button id="resetProgress" class="text-button" type="button">重設閱讀進度</button>
-                </details>
-              </div>
               <div class="chapter-content" id="guideContent"></div>
+              <details class="reading-progress">
+                <summary>我的閱讀紀錄</summary>
+                <p id="guideProgress" class="fine-print" aria-live="polite"></p>
+                <p class="fine-print">閱讀進度會保留在這個瀏覽器。</p>
+                <button id="resetProgress" class="text-button" type="button">重設閱讀進度</button>
+              </details>
             </section>
           </div>
           <div class="detail-page" data-page="atlas" hidden>
@@ -820,6 +805,7 @@
         ?
       </button>
       <div class="canvas-controls" id="canvasControls" aria-label="頁面縮放">
+        <button type="button" id="readHome">回到閱讀版</button>
         <button type="button" id="zoomOut" aria-label="縮小">−</button
         ><span id="zoomText">100%</span
         ><button type="button" id="zoomIn" aria-label="放大">＋</button

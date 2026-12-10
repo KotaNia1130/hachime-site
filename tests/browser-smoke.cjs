@@ -80,7 +80,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
     assert(await page.locator('#cartOpen').evaluate(e=>e.getBoundingClientRect().right<=innerWidth),`header overflow ${width}`);
    }
   }
-  await page.setViewportSize({width:390,height:844});await go('home');await page.locator('#resetBoard').click();await page.screenshot({path:'/tmp/hachime-v015-mobile.png'});
+  await page.setViewportSize({width:390,height:844});await go('home');assert(await page.locator('#canvasControls').isHidden());await page.screenshot({path:'/tmp/hachime-v015-mobile.png'});
   await page.locator('.home-actions .start-reading').click();await visible('[data-page="beginner"]');await page.screenshot({path:'/tmp/hachime-v015-mobile-guide.png'});
   await go('shop/live');await page.locator('.shop-carousel').scrollIntoViewIfNeeded();await page.screenshot({path:'/tmp/hachime-v015-mobile-live.png'});
   assert.deepEqual(errors,[]);console.log('PASS responsive 320–1440px, mobile entry and no JavaScript exceptions');

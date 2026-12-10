@@ -51,6 +51,8 @@
     const pageRect = surface.getBoundingClientRect();
     const deskRect = document.querySelector('#workspace').getBoundingClientRect();
     const copy = surface.cloneNode(true);
+    // The host already sits at the source rectangle, including its outer inset.
+    copy.style.inset = '0';
     copy.classList.toggle(
       'is-atlas',
       document.querySelector('#workspace').classList.contains('is-atlas'),

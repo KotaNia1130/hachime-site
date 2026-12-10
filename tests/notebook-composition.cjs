@@ -24,7 +24,11 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   assert.equal(await page.locator('#guideTabs,#guidePrev,#guideNext,.chapter-nums').count(),0);
   assert.equal(await page.locator('#bookMenu a').count(),7);assert.equal(await page.locator('#bookMenu [data-go="home"]').count(),0,'contents never navigates categories');
   if(width<=960){const toggle=page.locator('#bookMenuToggle');await toggle.focus();await page.keyboard.press('Enter');assert.equal(await toggle.getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await toggle.evaluate(e=>e===document.activeElement));}
-  await page.waitForTimeout(450);await chapter('guide-chapter-5');
+  await page.locator('.top-nav [data-go="beginner"]').click();
+  if(width<=600){const first=await page.locator('.guide-chapter li').first().boundingBox();assert(first.y>=0&&first.y+first.height<=height,'first care condition is immediately readable');}
+  assert.equal(await page.locator('.next-chapter').count(),6);
+  await page.locator('.next-chapter').first().click();await page.waitForTimeout(650);assert.equal(new URL(page.url()).hash,'#beginner/2');assert(await page.locator('#guide-chapter-2').evaluate(e=>e===document.activeElement));
+  await chapter('guide-chapter-5');
   assert.equal(new URL(page.url()).hash,'#beginner/5');assert.equal(await page.locator('.guide-chapter:visible').count(),7);
   assert(await page.locator('#detailScroll').evaluate(e=>e.scrollTop>500),'chapter link scrolls document');
   assert.equal(await page.locator('#bookMenu [aria-current]').getAttribute('data-section'),'guide-chapter-5');
@@ -38,11 +42,12 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   assert(await page.locator('#detailScroll').evaluate(e=>e.scrollWidth<=e.clientWidth));
   await page.locator('#detailBack').click();assert(await page.locator('#bookSidebar').isHidden());
   // A reload resets the board; an ordinary article return must preserve the current view.
-  await panTo('#breedingNote h2');const currentPosition=await page.locator('#board').getAttribute('style');await page.locator('#breedingNote h2').click();await page.locator('#detailBack').click();assert.equal(await page.locator('#board').getAttribute('style'),currentPosition);
+  await panTo('#breedingNote h2');const position=()=>page.evaluate(()=>[document.querySelector('#board').getAttribute('style'),document.querySelector('#viewport').scrollTop]);const currentPosition=await position();await page.locator('#breedingNote h2').click();await page.locator('#detailBack').click();assert.deepEqual(await position(),currentPosition);
   await page.locator('.top-nav [data-go="knowledge"]').click();assert.equal(await page.locator('.care-chapter:visible').count(),5);assert.equal(await page.locator('#bookMenu a').count(),6);await chapter('care-feeding');assert.equal(new URL(page.url()).hash,'#knowledge/feeding');assert.equal(await page.locator('.care-chapter:visible').count(),5);await chapter('care-faq');assert.match(page.url(),/section=care-faq/);assert(await page.locator('#faqSearch').isVisible());
   for(const route of ['atlas','breeding','shop','about']){await page.locator(`.top-nav [data-go="${route}"]`).click();assert(await page.locator(`[data-page="${route}"]`).isVisible());assert(await page.locator('#detailScroll').evaluate(e=>e.scrollWidth<=e.clientWidth));}
   await page.locator('.top-nav [data-go="home"]').click();
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert(await page.evaluate(()=>[...document.querySelectorAll('#board h1,#board h2,#board p,#board figcaption')].every(e=>getComputedStyle(e).transform==='none')));
+  if(width<=1100)await page.locator('#exploreDesk').click();
   if(width>600){await page.locator('#fitBoard').click();const b=await page.locator('#board').boundingBox(),v=await page.locator('#viewport').boundingBox();assert(b.x>=v.x-1&&b.y>=v.y-1&&b.x+b.width<=v.x+v.width+1&&b.y+b.height<=v.y+v.height+1);}
   await page.locator('#resetBoard').click();await page.waitForTimeout(450);await page.screenshot({path:`/tmp/hachime-v023-home-${width}.png`});console.log(`PASS ${width}×${height}: no homepage contents, continuous guide/care, chapter anchors, focus/history/reload and return position`);
  }
