@@ -21,8 +21,8 @@ npm run dev
 | 新手指南、飼養筆記、FAQ、產品與活體資料 | [assets/site-content.js](assets/site-content.js) |
 | 31 筆圖鑑名稱、學名、分布與來源 | [assets/species-data.js](assets/species-data.js) |
 | 導覽、章節捲動、拖曳、輪播、購物車 | [assets/app.js](assets/app.js) |
-| 基礎樣式／目前筆記本版面 | [base.css](assets/styles/base.css)、[notebook.css](assets/styles/notebook.css) |
-| 首次引導／翻頁效果 | [welcome.js](assets/welcome.js)、[paper-turn.js](assets/paper-turn.js) |
+| 基礎樣式／筆記本版面／閱讀與互動調整 | [base.css](assets/styles/base.css)、[notebook.css](assets/styles/notebook.css)、[field-experience.css](assets/styles/field-experience.css) |
+| 按需開啟的操作說明／翻頁效果 | [welcome.js](assets/welcome.js)、[paper-turn.js](assets/paper-turn.js) |
 | 照片及署名 | [assets/photos/](assets/photos/)、[ASSET_CREDITS.md](ASSET_CREDITS.md) |
 
 `index.html` 依序載入圖鑑資料、網站內容及互動程式。CSS 維持原本覆蓋順序，沒有導入框架或打包工具。舊版 CSS 已封存，不再由正式頁面載入。
@@ -48,6 +48,8 @@ npm test
 ## 目前功能與限制
 
 首頁六張主要便條；新手指南七章；飼養筆記五主題與 FAQ；圖鑑 31 個入口；活體介紹三項；A1 四種尺寸、三種款式。內頁目錄置左，章節快速捲動，開啟／關閉內容才翻頁。
+
+第一次進站直接顯示首頁，可從「第一次養，從這裡開始」閱讀指南。照片上的加號展開觀察註記；右下角「？」開啟操作說明。閱讀紀錄可自行展開。大標使用源樣明體 SemiBold，內文使用芫荽，照片旁的兩句觀察註記使用辰宇落雁體 Thin。
 
 繁殖日記尚無實際紀錄，社群入口準備中；活體與產品未販售。購物車只供試用，沒有訂單、付款或後端。未定種、類群及暫用名稱仍明示；照片待補處不拿其他物種代替。
 

@@ -11,6 +11,7 @@ const types = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.ttf': 'font/ttf',
+  '.woff': 'font/woff',
   '.md': 'text/plain; charset=utf-8',
 };
 function createPreviewServer() {

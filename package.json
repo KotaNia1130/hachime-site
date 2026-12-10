@@ -1,6 +1,6 @@
 {
   "name": "hachime-site",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "private": true,
   "description": "八目 HACHIME 靜態網站",
   "engines": { "node": ">=20" },
