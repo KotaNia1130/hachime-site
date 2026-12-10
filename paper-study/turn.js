@@ -51,6 +51,7 @@
   lit.height = clean.height;
   const light = lit.getContext('2d');
   function shadePaper(t, lift) {
+    light.clearRect(0, 0, lit.width, lit.height);
     light.drawImage(after, 0, 0);
     light.drawImage(before, spine, 0, rightWidth, 1024, spine, 0, rightWidth, 1024);
     for (const edge of [spine - leftWidth, spine + rightWidth]) {
@@ -65,7 +66,7 @@
     }
   }
 
-  function draw(t) {
+  function draw(t, leafPage) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (t === 0 || t === 1) {
       ctx.drawImage(t ? after : before, 0, 0);
@@ -106,11 +107,13 @@
       const edge = Math.max(0, radius - (1 - u) * width);
       const rounding = radius - Math.sqrt(radius * radius - edge * edge);
       let top = 45 + 7 * Math.exp(-u * 30) + rounding;
-      for (const [id, [fx, fy, angle]] of flags.entries()) {
-        if (Math.abs(sx - fx) < flagWidth / 2 && available(id)) {
-          top = Math.min(top, fy + (sx - fx) * Math.tan(angle));
-          break;
-        }
+      // Only a flag attached to this particular leaf extends its turning silhouette.
+      const flagId = leafPage / chapterSize;
+      if (Number.isInteger(flagId) && flagId > 0 && available(flagId)) {
+        const [x, y, angle] = flags[flagId];
+        const fx = front ? x : 2 * spine - x;
+        if (Math.abs(sx - fx) < flagWidth / 2)
+          top = Math.min(top, y + (sx - fx) * Math.tan(front ? angle : -angle));
       }
       const bottom = 968 - 8 * u - rounding;
       const y = top - z * 0.04;
@@ -197,22 +200,30 @@
   const compact = matchMedia('(max-width:760px)');
   const shortLabels = ['首頁', '新手', '圖鑑', '飼養', '繁殖', '用品', '八目'];
   const flags = [
-    [158, 22, -0.052],
-    [323, 18, 0.035],
-    [548, 24, -0.027],
-    [859, 23, 0.044],
-    [1044, 18, -0.034],
-    [1211, 25, 0.059],
-    [1368, 20, -0.031],
+    [104, 13, -0.035],
+    [855, 13, 0.028],
+    [951, 10, -0.021],
+    [1047, 12, 0.023],
+    [1143, 9, -0.034],
+    [1239, 13, 0.031],
+    [1335, 11, -0.024],
   ];
-  const flagWidth = 54,
-    flagLength = 115;
+  const flagWidth = 74,
+    flagLength = 117;
+  function flagPosition(id, p) {
+    const [x, y, angle] = flags[id];
+    const flipped = id > 0 && p > id * chapterSize;
+    return {
+      x: flipped ? 2 * spine - x : x,
+      y,
+      angle: flipped ? -angle : angle,
+      attached: p === id * chapterSize,
+    };
+  }
   const tabs = chapters.map(([title], id) => {
     const tab = document.createElement('button');
     tab.setAttribute('aria-label', title);
     tab.title = title;
-    tab.style.left = (flags[id][0] / 1536) * 100 + '%';
-    tab.style.top = (flags[id][1] / 1024) * 100 + '%';
     tab.addEventListener('click', () => go(id * chapterSize, true));
     nav.append(tab);
     return tab;
@@ -227,13 +238,19 @@
     after = sheet();
   const resting = sheet();
   function drawFlags(g, pageNumber) {
-    flags.forEach(([x, y, angle], id) => {
+    flags.forEach((_, id) => {
+      const { x, y, angle, attached } = flagPosition(id, pageNumber);
       if (!available(id)) return;
       g.save();
       g.translate(x, y);
+      if (!attached) {
+        g.beginPath();
+        g.rect(-flagWidth, 0, flagWidth * 2, 44 - y);
+        g.clip();
+      }
       g.rotate(angle);
       const width = flagWidth,
-        length = flagLength;
+        length = attached ? flagLength : 44 - y;
       // One translucent strip crosses the edge. The unsupported tip casts a
       // shadow; the adhesive length lets the original paper grain show through.
       const freeEnd = 45 - y;
@@ -264,21 +281,19 @@
       g.fillRect(width / 2 - 1, 0, 1, length);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = (compact.matches ? 30 : 19) + 'px "Noto Serif CJK TC",serif';
+      g.font = (compact.matches ? 26 : 22) + 'px "Noto Serif CJK TC",serif';
       g.fillStyle = '#3d4033';
-      const label = compact.matches ? shortLabels[id] : chapters[id][0];
-      const spacing = compact.matches ? 33 : 20;
-      [...label].forEach((c, i) => g.fillText(c, 0, freeEnd + spacing * 0.7 + i * spacing));
-      if (chapterOf(pageNumber) === id) {
-        g.fillStyle = '#46513b';
-        g.beginPath();
-        g.arc(0, freeEnd * 0.5, 2.5, 0, Math.PI * 2);
-        g.fill();
+      if (!attached) g.fillText(shortLabels[id], 0, freeEnd / 2 + 1);
+      if (attached) {
+        g.fillRect(-7, freeEnd / 2, 14, 1.5);
+        g.font = '18px "Noto Serif CJK TC",serif';
+        [...chapters[id][0]].forEach((c, i) => g.fillText(c, 0, freeEnd + 13 + i * 19));
       }
       g.restore();
     });
   }
   function paintBase(g, p) {
+    g.clearRect(0, 0, clean.width, clean.height);
     g.drawImage(clean, 0, 0);
     if (p === 0) paintNotes(g);
     drawFlags(g, p);
@@ -339,6 +354,7 @@
     g.clip();
   }
   function display() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(resting, 0, 0);
     ctx.save();
     clipPages(ctx);
@@ -378,6 +394,10 @@
     book.classList.toggle('turning', !!route);
     book.classList.toggle('drawing', !!tool && !route);
     tabs.forEach((tab, i) => {
+      const { x, y, attached } = flagPosition(i, page);
+      tab.style.left = (x / 1536) * 100 + '%';
+      tab.style.top = (y / 1024) * 100 + '%';
+      tab.style.height = ((attached ? flagLength : 45 - y) / 1024) * 100 + '%';
       tab.hidden = !available(i);
       if (i === id) tab.setAttribute('aria-current', 'page');
       else tab.removeAttribute('aria-current');
@@ -463,7 +483,7 @@
       function tick(now) {
         const t = Math.min(1, (now - started) / duration);
         const eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
-        draw(forward ? eased : 1 - eased);
+        draw(forward ? eased : 1 - eased, Math.min(page, to));
         if (t < 1) {
           route.frame = requestAnimationFrame(tick);
           return;
