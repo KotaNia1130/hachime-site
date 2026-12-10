@@ -1845,9 +1845,12 @@
 }
 .development-note::before {
   background-image:
-    linear-gradient(#72938c20 1px, transparent 1px),
+    var(--corner-light), linear-gradient(#72938c20 1px, transparent 1px),
     linear-gradient(90deg, #72938c20 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-size:
+    auto,
+    16px 16px,
+    16px 16px;
 }
 .development-note .paper-topline {
   font-size: 10px;
@@ -2695,34 +2698,10 @@
 .beginner-cover::after {
   background:
     repeating-linear-gradient(0deg, transparent 0 31px, #89764215 31px 32px), #eed584 !important;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 98%,
-    95% 99%,
-    90% 97%,
-    85% 99%,
-    80% 97%,
-    75% 99%,
-    70% 97%,
-    65% 99%,
-    60% 97%,
-    55% 99%,
-    50% 97%,
-    45% 99%,
-    40% 97%,
-    35% 99%,
-    30% 97%,
-    25% 99%,
-    20% 97%,
-    15% 99%,
-    10% 97%,
-    5% 99%,
-    0 98%
-  );
 }
 .knowledge-cover::after {
   background:
+    var(--corner-light),
     linear-gradient(90deg, transparent 24px, #b76b5e55 24px 25px, transparent 25px),
     repeating-linear-gradient(0deg, transparent 0 31px, #91a59030 31px 32px), #faf6e5 !important;
 }
@@ -2770,7 +2749,8 @@
 }
 .about-cover::after {
   border: 1px solid #aeb59e !important;
-  background: linear-gradient(90deg, transparent 96%, #83987555 96%), #f1eedc !important;
+  background:
+    var(--corner-light), linear-gradient(90deg, transparent 96%, #83987555 96%), #f1eedc !important;
 }
 /* Contents belongs to the open article and only links to its visible headings. */
 .book-sidebar {
@@ -2949,7 +2929,7 @@
 
 /* Paper means an entrance. Plain notebook ink is descriptive content. */
 .workspace .atlas-cover::after {
-  background: #faf3de !important;
+  background: var(--corner-light), #faf3de !important;
   border: 1px solid #c4b897;
   box-shadow: 4px 7px 13px #4d493426;
   --paper-tilt: -1deg;
