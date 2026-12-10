@@ -1,0 +1,312 @@
+* {
+  box-sizing: border-box;
+}
+html {
+  background: #baa992 url('desk.jpg');
+  color: #382f24;
+  font:
+    16px/1.5 Georgia,
+    'Noto Serif CJK TC',
+    'Songti TC',
+    serif;
+}
+body {
+  margin: 0;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible {
+  outline: 2px dashed #454d37;
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+.viewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.desk {
+  --book-width: clamp(750px, 88vw, 1850px);
+  position: relative;
+  width: 100%;
+  min-height: 88svh;
+  display: grid;
+  grid-template-columns: var(--book-width) 1fr;
+  align-content: center;
+  padding-block: clamp(20px, 3vw, 52px) 8px;
+  overflow: clip;
+}
+.book {
+  width: var(--book-width);
+  margin-left: calc(var(--book-width) * -0.025);
+  position: relative;
+  aspect-ratio: 1.5;
+  isolation: isolate;
+}
+.surface,
+.paper,
+#spread,
+.page-controls {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.surface {
+  mask-image:
+    linear-gradient(to right, transparent, #000 1.8%, #000 98.2%, transparent),
+    linear-gradient(to bottom, transparent, #000 1.6%, #000 99%, transparent);
+  mask-composite: intersect;
+}
+/* The flags are painted into the paper. These targets follow the same coordinates. */
+nav {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+nav button {
+  position: absolute;
+  pointer-events: auto;
+  width: 4.4%;
+  height: 11.6%;
+  background: transparent;
+  transform: translateX(-50%);
+}
+nav button:focus-visible {
+  outline-offset: 2px;
+}
+.back-tab {
+  background: var(--stock);
+  box-shadow: 1px 2px 3px #45301c27;
+  transform: rotate(var(--tilt));
+}
+.page-controls {
+  pointer-events: none;
+}
+.page-controls button {
+  position: absolute;
+  pointer-events: auto;
+}
+.leaf {
+  top: 5%;
+  width: 45%;
+  height: 89%;
+  touch-action: pan-y pinch-zoom;
+}
+.previous {
+  left: 5%;
+}
+.next {
+  left: 50%;
+}
+.leaf:disabled {
+  pointer-events: none;
+}
+.note {
+  touch-action: none;
+  border-radius: 2px;
+}
+.yellow {
+  left: 14.8%;
+  top: 14.9%;
+  width: 25.2%;
+  height: 38%;
+  transform: rotate(-4.3deg);
+}
+.sage {
+  left: 60.4%;
+  top: 57%;
+  width: 22.9%;
+  height: 22.6%;
+}
+.note:hover {
+  box-shadow: 0 3px 4px -3px #51472c70;
+}
+.back-tab {
+  right: 4.1%;
+  top: 53%;
+  writing-mode: vertical-rl;
+  letter-spacing: 0.15em;
+  font-size: clamp(11px, 1.1vw, 16px);
+  padding: 0.7em 0.25em;
+  --tilt: 1deg;
+}
+aside {
+  position: relative;
+  align-self: stretch;
+  pointer-events: none;
+}
+aside button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  pointer-events: auto;
+  touch-action: none;
+}
+aside img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  transform: rotate(var(--angle));
+  filter: drop-shadow(2px 4px 2px #46351e3b);
+  transition:
+    filter 0.16s,
+    rotate 0.16s;
+  user-select: none;
+}
+/* Sizes share the notebook's scale: a 14 cm pen beside a 30 cm spread. */
+aside [data-tool='water'] {
+  top: -12%;
+  right: calc(var(--book-width) * -0.09);
+  width: calc(var(--book-width) * 0.29);
+  aspect-ratio: 1;
+  --angle: 6deg;
+}
+aside [data-tool='pen'] {
+  left: -23%;
+  top: 28%;
+  height: calc(var(--book-width) * 0.45);
+  width: calc(var(--book-width) * 0.2);
+  --angle: 12deg;
+}
+aside [data-tool='eraser'] {
+  left: 6%;
+  bottom: -2%;
+  width: calc(var(--book-width) * 0.14);
+  aspect-ratio: 1;
+  --angle: -28deg;
+}
+aside span {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+}
+aside button:is(:hover, :focus-visible, [aria-pressed='true']) span {
+  opacity: 1;
+}
+aside button:is(:hover, :focus-visible) img {
+  filter: drop-shadow(4px 8px 4px #46351e46);
+  rotate: -2deg;
+}
+aside button.pour img {
+  rotate: -32deg;
+}
+aside button.in-hand img {
+  opacity: 0;
+}
+#hand {
+  pointer-events: none;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  transform-origin: 0 0;
+}
+#hand img {
+  display: block;
+  position: absolute;
+  max-width: none;
+  height: clamp(108px, 14vw, 210px);
+  transform: translate(-50%, -99%) rotate(31deg);
+  transform-origin: 50% 99%;
+  filter: drop-shadow(4px 5px 3px #362c214f);
+}
+#hand[data-kind='eraser'] img {
+  height: clamp(44px, 5.5vw, 78px);
+  transform: translate(-27%, -79%) rotate(-12deg);
+  transform-origin: 27% 79%;
+}
+.book.using-hand #spread {
+  cursor: none;
+}
+.book.drawing #spread {
+  touch-action: none;
+  cursor: crosshair;
+}
+.drawing .page-controls,
+.turning .page-controls {
+  visibility: hidden;
+}
+footer {
+  grid-column: 1/-1;
+  text-align: center;
+  font-size: 14px;
+  min-height: 2.5em;
+  padding: 4px;
+}
+#undo {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .desk {
+    --book-width: clamp(665px, 135vw, 910px);
+    width: var(--book-width);
+    min-height: 0;
+    grid-template-columns: 100%;
+    padding: clamp(40px, 8svh, 86px) 0 145px;
+  }
+  .book,
+  aside {
+    grid-area: 1 / 1;
+  }
+  .book {
+    margin-left: 0;
+  }
+  aside {
+    z-index: 2;
+  }
+  aside [data-tool='water'] {
+    top: auto;
+    bottom: -150px;
+    left: 57%;
+    right: auto;
+    width: calc(var(--book-width) * 0.24);
+  }
+  aside [data-tool='pen'] {
+    height: calc(var(--book-width) * 0.42);
+    width: 15%;
+    left: 18%;
+    top: calc(100% - 75px);
+    --angle: 65deg;
+  }
+  aside [data-tool='eraser'] {
+    bottom: auto;
+    left: 44%;
+    top: calc(100% + 26px);
+    width: calc(var(--book-width) * 0.13);
+  }
+  .leaf {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+  footer {
+    font-size: 13px;
+    padding: 8px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+.note:active {
+  box-shadow: inset 0 -3px 8px -4px #7d6a3838;
+}
