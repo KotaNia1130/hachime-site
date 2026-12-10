@@ -13,7 +13,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   const visible=async selector=>assert(await page.locator(selector).isVisible(),selector);
   const count=()=>page.locator('#liveCoverCount').innerText();
   await go('home');
-  assert.equal(await page.locator('#board .cover-note').count(),6);
+  assert.equal(await page.locator('#board .cover-note').count(),4);
   const first=await page.locator('.beginner-cover').boundingBox();assert(first.x>=0&&first.y>=78&&first.x+first.width<=1440);
   await page.locator('.beginner-cover h2').click();await visible('[data-page="beginner"]');
   assert.equal(await page.locator('.guide-chapter').count(),7);
@@ -23,10 +23,22 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   assert.match(await page.locator('#guideProgress').innerText(),/7 \/ 7/);
   await page.reload();await page.clock.runFor(50);await page.locator('.reading-progress summary').click();assert.match(await page.locator('#guideProgress').innerText(),/7 \/ 7/);
   await page.locator('#resetProgress').click();assert.match(await page.locator('#guideProgress').innerText(),/0 \/ 7/);
-  await go('beginner/3');await page.locator('.guide-chapter').nth(2).locator('[data-go="shop/equipment"]').click();await visible('[data-shop="equipment"]');
-  await page.goBack();await page.clock.runFor(50);await visible('[data-page="beginner"]');
-  assert.equal(new URL(page.url()).hash,'#beginner/3');
-  assert.equal(await page.locator('#bookMenu [aria-current]').getAttribute('data-section'),'guide-chapter-3');
+  for(const [chapter,topic] of [[1,'feeding'],[3,'environment']]){
+   await go('beginner/'+chapter);
+   const link=page.locator('#guide-note-'+chapter);
+   await link.scrollIntoViewIfNeeded();
+   const sourceY=(await link.boundingBox()).y;
+   await link.click();await visible('[data-page="knowledge"]');
+   assert.equal(new URL(page.url()).hash,'#knowledge/'+topic);
+   const back=page.locator('#care-'+topic).locator('..').locator('.cross-links a');
+   assert.equal(await back.getAttribute('href'),'#beginner/'+chapter);
+   await page.reload();await page.clock.runFor(50);await back.click();await page.clock.runFor(50);
+   assert.equal(new URL(page.url()).hash,'#beginner/'+chapter);
+   assert(Math.abs((await link.boundingBox()).y-sourceY)<3);
+   assert(await link.evaluate(el=>el===document.activeElement));
+   await link.click();await page.goBack();await page.clock.runFor(50);assert(Math.abs((await link.boundingBox()).y-sourceY)<3);
+  }
+  await go('knowledge/feeding');assert.equal(await page.locator('#care-feeding').locator('..').locator('.cross-links a').getAttribute('href'),'#beginner/6');
   console.log('PASS continuous seven chapters, persistence/reset, contextual link and browser back');
   await go('atlas');
   for(const id of ['regius','audax','hyllus']){
@@ -68,9 +80,9 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   assert.notEqual(await page.locator('#board').evaluate(e=>[e.style.left,e.style.top].join(',')),before);await visible('#viewport');assert.equal(await page.evaluate(()=>getSelection().toString()),'');
   for(let i=0;i<5;i++)await page.locator('#zoomIn').click();assert.equal(await page.locator('#zoomText').innerText(),'140%');assert.equal(await page.locator('#board').evaluate(e=>getComputedStyle(e).transform),'none');
   await page.locator('#fitBoard').click();await page.screenshot({path:'/tmp/hachime-v015-overview.png'});
-  await page.locator('.shop-cover [data-go="shop/equipment"]').click();await visible('[data-shop="equipment"]');
+  await page.locator('.top-nav [data-go="shop"]').click();await visible('[data-shop="overview"]');
   await go('%E0%A4%A');await visible('#viewport');await go('shop/unknown');await visible('[data-shop="overview"]');
-  console.log('PASS drag, zoom, six-card layout, direct shop entry and invalid routes');
+  console.log('PASS drag, zoom, four-card layout, direct shop entry and invalid routes');
   for(const width of [320,390,600,768,1024,1440]){
    await page.setViewportSize({width,height:900});await page.clock.runFor(150);
    for(const route of ['home','beginner/3','atlas','knowledge','shop','shop/live','shop/equipment','about','breeding']){

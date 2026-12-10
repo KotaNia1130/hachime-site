@@ -23,7 +23,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000/';
   }else await page.locator('#observationToggle').click();
   assert.equal(await page.locator('#observationToggle').getAttribute('aria-expanded'),'true');
   await page.locator('#observationToggle').click();assert(await page.locator('#eyeObservation').isHidden());
-  for(const [id,route] of [['beginnerNote','beginner'],['atlasNote','atlas'],['careNote','knowledge'],['breedingNote','breeding'],['shopNote','shop'],['aboutNote','about']]){
+  for(const [id,route] of [['beginnerNote','beginner'],['atlasNote','atlas'],['careNote','knowledge'],['developmentNote','development'],['aboutNote','about']]){
    const selector='#'+id+' h2';await panTo(selector);if(width<600)await page.locator(selector).tap();else await page.locator(selector).click();
    assert(await page.locator(`[data-page="${route}"]`).isVisible(),`${width} ${id} tap/click`);await page.locator('.top-nav [data-go="home"]').click();
   }

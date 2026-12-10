@@ -9,7 +9,7 @@
     <title>八目 HACHIME｜跳蛛圖鑑與飼養筆記</title>
     <link rel="stylesheet" href="./assets/styles/base.css" />
     <link rel="stylesheet" href="./assets/styles/notebook.css?v=notebook-1" />
-    <link rel="stylesheet" href="./assets/styles/field-experience.css?v=3" />
+    <link rel="stylesheet" href="./assets/styles/field-experience.css?v=4" />
     <script src="./assets/welcome.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -48,8 +48,8 @@
         <a data-go="beginner" href="#beginner">新手起步</a>
         <a data-go="atlas" href="#atlas">跳蛛圖鑑</a>
         <a data-go="knowledge" href="#knowledge">飼養筆記</a>
-        <a data-go="breeding" href="#breeding">繁殖日記</a>
-        <a data-go="shop" href="#shop">活體與用品</a>
+        <a data-go="breeding" href="#breeding">繁殖日記（籌備中）</a>
+        <a data-go="shop" href="#shop">活體與用品規劃</a>
         <a data-go="about" href="#about">關於八目</a>
       </nav>
       <button
@@ -73,7 +73,7 @@
               <span class="small-kicker">八目 HACHIME ／ 跳蛛觀察手帖</span>
               <h1 id="homeTitle">從一雙大眼睛，<br />認識一個小世界。</h1>
               <p class="main-description">
-                先看看牠，再慢慢認識牠。<br />一起了解跳蛛的模樣，也學著照顧牠的日常。
+                養跳蛛，也要照顧活餌嗎？<br />先看看牠吃什麼，再決定要不要養。
               </p>
               <div class="home-actions">
                 <a class="ink-link start-reading" href="#beginner" data-go="beginner"
@@ -140,19 +140,19 @@
           <section
             id="beginnerNote"
             class="paper cover-note beginner-cover"
-            data-open="beginner/1"
+            data-open="beginner/4"
             role="link"
             tabindex="0"
-            aria-label="養跳蛛，也要照顧活餌嗎？閱讀〈養之前，先想一想〉"
+            aria-label="接回家前，先問哪三件事？閱讀第四篇"
           >
             <span class="tape" aria-hidden="true"></span>
             <div class="paper-topline"><span>給第一次想養的你</span></div>
             <div class="cover-content">
-              <h2>養跳蛛，也要照顧活餌嗎？</h2>
-              <p>接牠回家前，先想好活餌從哪裡來、平常由誰照顧。</p>
+              <h2>接回家前，先問哪三件事？</h2>
+              <p>把最近一次進食、脫皮和供水方式記下來。</p>
             </div>
             <div class="cover-footer">
-              <span>新手指南・第一篇</span><span>養之前，先想一想 ↗</span>
+              <span>新手指南・第四篇</span><span>看交接時的提問 ↗</span>
             </div>
           </section>
           <div class="section-mark observation-mark" aria-hidden="true">
@@ -248,23 +248,35 @@
             <div class="cover-footer"><span>飼養筆記 / 常見問題</span><span>查找問題 ↗</span></div>
           </section>
           <section
-            id="breedingNote"
-            class="paper cover-note breeding-cover"
-            data-open="breeding"
-            role="link"
-            tabindex="0"
-            aria-label="開啟繁殖日記"
+            class="updates-note"
+            id="updatesNote"
+            tabindex="-1"
+            aria-labelledby="updatesHeading"
           >
-            <span class="tape" aria-hidden="true"></span>
-            <div class="paper-topline"><span>繁殖紀錄</span><span>準備中</span></div>
-            <div class="cover-content">
-              <h2>繁殖日記</h2>
-              <p>配對、卵囊、孵化與幼蛛成長的紀錄。</p>
-            </div>
-            <div class="cover-footer"><span>第一篇準備中</span><span>翻開繁殖日記 ↗</span></div>
+            <p class="small-kicker">RECENT NOTES</p>
+            <h2 id="updatesHeading">最近更新</h2>
+            <ol class="update-list">
+              <li>
+                <time datetime="2026-11-16">2026.11.16</time
+                ><span class="update-kind">跳蛛圖鑑</span
+                ><a href="#atlas" data-go="atlas">跳蛛圖鑑：名稱與分布<span>↗</span></a>
+              </li>
+              <li>
+                <time datetime="2026-11-15">2026.11.15</time
+                ><span class="update-kind">新手指南</span
+                ><a href="#beginner" data-go="beginner">新手指南：從準備到日常照顧<span>↗</span></a>
+              </li>
+              <li>
+                <time datetime="2026-11-15">2026.11.15</time
+                ><span class="update-kind">開發札記</span
+                ><a href="#development" data-go="development"
+                  >A1 飼養盒：餵食、通風與防逃<span>↗</span></a
+                >
+              </li>
+            </ol>
           </section>
           <div class="section-mark making-mark" aria-hidden="true">
-            用品與開發<small>TOOLS & WORK IN PROGRESS</small>
+            開發手記<small>WORK IN PROGRESS</small>
           </div>
           <section
             class="development-note"
@@ -296,58 +308,11 @@
                   <li>清潔時，能不能方便操作？</li>
                 </ol>
                 <p>還在畫設計圖，尚未製作樣品。</p>
-                <a class="ink-link" href="#development" data-go="development">查看開發札記 ↗</a>
-              </div>
-            </div>
-          </section>
-          <section
-            id="shopNote"
-            class="paper cover-note shop-cover"
-            data-open="shop"
-            role="link"
-            tabindex="0"
-            aria-label="開啟活體與用品"
-          >
-            <div class="paper-topline"><span>SHOP</span><span>準備中</span></div>
-            <div class="cover-content">
-              <h2>活體與用品</h2>
-              <p>蜘蛛活體與飼養用品。</p>
-              <div class="shop-shortcuts">
-                <a href="#shop/live" data-go="shop/live">蜘蛛活體 ↗<small>認識這些跳蛛</small></a
-                ><a href="#shop/equipment" data-go="shop/equipment"
-                  >飼養盒與用品 ↗<small>A1 尺寸與款式</small></a
+                <a class="ink-link" href="#development" data-go="development"
+                  >看八目如何設計飼養盒 ↗</a
                 >
               </div>
             </div>
-            <div class="cover-footer"><span>目前尚未開放販售</span><span>查看全部 ↗</span></div>
-          </section>
-          <section
-            class="updates-note"
-            id="updatesNote"
-            tabindex="-1"
-            aria-labelledby="updatesHeading"
-          >
-            <p class="small-kicker">RECENT NOTES</p>
-            <h2 id="updatesHeading">最近更新</h2>
-            <ol class="update-list">
-              <li>
-                <time datetime="2026-11-16">2026.11.16</time
-                ><span class="update-kind">跳蛛圖鑑</span
-                ><a href="#atlas" data-go="atlas">跳蛛圖鑑：名稱與分布<span>↗</span></a>
-              </li>
-              <li>
-                <time datetime="2026-11-15">2026.11.15</time
-                ><span class="update-kind">新手指南</span
-                ><a href="#beginner" data-go="beginner">新手指南：從準備到日常照顧<span>↗</span></a>
-              </li>
-              <li>
-                <time datetime="2026-11-15">2026.11.15</time
-                ><span class="update-kind">開發札記</span
-                ><a href="#development" data-go="development"
-                  >A1 飼養盒：餵食、通風與防逃<span>↗</span></a
-                >
-              </li>
-            </ol>
           </section>
           <section
             id="aboutNote"
@@ -364,16 +329,6 @@
             </div>
             <div class="cover-footer"><span>八目 HACHIME</span><span>查看介紹 ↗</span></div>
           </section>
-          <div class="notebook-signoff">
-            <img src="./assets/hachime-symbol-v2.svg" alt="" width="86" height="58" />
-            <p>社群與聯絡</p>
-            <a href="#about" data-go="about">關於八目 ↗</a>
-            <div class="social-windows" aria-label="社群帳號準備中">
-              <button type="button" disabled><b>Facebook</b><span>準備中</span></button
-              ><button type="button" disabled><b>LINE</b><span>準備中</span></button
-              ><button type="button" disabled><b>Instagram</b><span>準備中</span></button>
-            </div>
-          </div>
           <button id="exploreDesk" type="button">探索筆記桌面</button>
           <div class="paper-end" aria-hidden="true">HACHIME / FIELD NOTEBOOK</div>
         </div>
@@ -587,11 +542,11 @@
           <div class="detail-page" data-page="shop" hidden>
             <header class="shop-heading">
               <p class="small-kicker">HACHIME SHOP</p>
-              <h2>活體與用品</h2>
+              <h2>活體與用品規劃</h2>
               <p>活體與用品準備中，尚未開放販售。</p>
             </header>
-            <nav class="section-tabs" aria-label="選購分類">
-              <a href="#shop" data-go="shop">選購總覽</a
+            <nav class="section-tabs" aria-label="活體介紹與用品設計">
+              <a href="#shop" data-go="shop">規劃總覽</a
               ><a href="#shop/live" data-go="shop/live">蜘蛛活體</a
               ><a href="#shop/equipment" data-go="shop/equipment">飼養盒與用品</a>
             </nav>
@@ -608,8 +563,8 @@
                 ><a class="entry-card" href="#shop/equipment" data-go="shop/equipment"
                   ><img src="./assets/enclosure-core.svg" alt="A1 飼養盒概念圖" />
                   <h3>飼養盒與用品</h3>
-                  <p>A1 的四種尺寸與三種款式。</p>
-                  <span>查看 A1 飼養盒 ↗</span></a
+                  <p>四種尺寸的設計草圖，尚未製作實體樣品。</p>
+                  <span>看 A1 設計規格 ↗</span></a
                 >
               </div>
               <p class="cross-links">
