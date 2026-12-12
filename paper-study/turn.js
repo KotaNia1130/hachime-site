@@ -59,11 +59,21 @@
   const strips = 90;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function drawLeaf(t, leafPage, before, after) {
+  function leafBend(t) {
     const lift = Math.sin(Math.PI * t);
+    return {
+      lift,
+      width: rightWidth + (leftWidth - rightWidth) * t,
+      base: Math.PI * t - 0.63 * lift,
+      arc: 1.54 * lift,
+    };
+  }
+  function drawLeaf(t, leafPage, before, after, rise = 0) {
+    const bend = leafBend(t);
+    const { lift } = bend;
 
     const scale = canvas.width / clean.width;
-    const step = (rightWidth + (leftWidth - rightWidth) * t) / strips;
+    const step = bend.width / strips;
     let x = spine;
     let z = 0;
     const bands = [];
@@ -72,7 +82,7 @@
     for (let i = 0; i < strips; i++) {
       const u = (i + 0.5) / strips;
       // Increasing rotation toward the free edge bows the sheet around the binding.
-      const angle = Math.PI * t + (u * 1.54 - 0.63) * lift;
+      const angle = bend.base + u * bend.arc;
       const dx = step * Math.cos(angle);
       z += step * Math.sin(angle);
       bands.push({ x, dx, z, u });
@@ -80,7 +90,7 @@
       minX = Math.min(minX, x);
       maxX = Math.max(maxX, x);
     }
-    const shadowWidth = 24 + 135 * lift;
+    const shadowWidth = (x < spine ? -1 : 1) * (24 + 135 * lift);
     const shadow = ctx.createLinearGradient(x, 0, x + shadowWidth, 0);
     shadow.addColorStop(0, 'rgba(60, 44, 25,' + 0.25 * lift + ')');
     shadow.addColorStop(1, 'transparent');
@@ -108,7 +118,7 @@
           top = Math.min(top, y + (sx - fx) * Math.tan(front ? angle : -angle));
       }
       const bottom = 968 - 8 * u - rounding;
-      const y = top - z * 0.038;
+      const y = top - z * 0.038 + rise * lift * u;
       const height = bottom - top + z * 0.032;
       // Rounding adjoining boundaries together keeps each paper strip opaque
       // without an expensive shear and texture upload for every strip.
@@ -163,7 +173,7 @@
         [242, 559],
       ],
       patch: [175, 108, 501, 485],
-      label: [259, 296],
+      label: [420, 346],
       angle: -0.078,
     },
     {
@@ -175,7 +185,7 @@
         [929, 818],
       ],
       patch: [890, 549, 430, 307],
-      label: [962, 691],
+      label: [1104, 699],
       angle: -0.01,
     },
   ];
@@ -227,7 +237,10 @@
     window.scrollTo({ top: 0 });
     go(dest, true);
   }
-  document.querySelector('#menu').onclick = () => menu.showModal();
+  document.querySelector('#menu').onclick = () => {
+    release(true);
+    menu.showModal();
+  };
   document.querySelector('#close').onclick = () => menu.close();
   document.querySelector('#brand').onclick = () => jump(0);
   beginner.onclick = () => jump(chapterSize);
@@ -399,10 +412,10 @@
     g.save();
     g.fillStyle = '#31432b';
     if (!p) {
-      g.translate(compact.matches ? 409 : 1111, compact.matches ? 740 : 313);
+      g.translate(compact.matches ? 420 : 1104, compact.matches ? 248 : 312);
       g.textAlign = 'center';
       g.globalCompositeOperation = 'multiply';
-      g.font = '20px Georgia,serif';
+      g.font = '23px Georgia,serif';
       g.letterSpacing = '5px';
       g.fillStyle = '#716745';
       g.fillText('FIELD NOTES', 2, -72);
@@ -410,12 +423,12 @@
       g.fillStyle = '#34432e';
       g.font = '600 74px ' + titleFace;
       g.fillText('跳蛛觀察', 0, 29);
-      g.font = '51px ' + handwriting;
-      g.fillText('飼養筆記', 0, 116);
+      g.font = '54px ' + handwriting;
+      g.fillText('飼養筆記', 0, 105);
     } else {
       const opener = p % chapterSize === 0;
-      g.font = '600 ' + (opener ? 56 : 33) + 'px ' + titleFace;
-      g.fillText(id === 0 ? '八目' : chapters[id][0], 904, opener ? 273 : 189);
+      g.font = '600 ' + (opener ? 60 : 42) + 'px ' + titleFace;
+      g.fillText(id === 0 ? '八目' : chapters[id][0], 882, opener ? 230 : 208);
     }
     g.restore();
   }
@@ -473,11 +486,14 @@
     // The ribbon rests on the inside cover, below every turning leaf.
     if (p === 0) drawRibbon(g);
   }
+  // On narrow screens the cover title precedes the first note on the left.
+  const noteOffset = (id) => (compact.matches && id === 1 ? 268 : 0);
   function paintNotes(g) {
     for (const n of notes) {
       if (!available(n.id)) continue;
       const moving = peel?.id === n.id && peel.distance > 0;
       g.save();
+      g.translate(0, noteOffset(n.id));
       if (moving) {
         const strength = Math.min(1, peel.distance / 170),
           [ax, ay] = n.xy[0];
@@ -508,9 +524,12 @@
       }
       g.translate(...n.label);
       g.rotate(n.angle);
-      g.font = '62px ' + handwriting;
-      g.fillStyle = '#3e4537';
-      g.fillText(chapters[n.id][0], 0, 0);
+      g.font = '68px ' + handwriting;
+      g.fillStyle = '#30392a';
+      const title = chapters[n.id][0];
+      g.textAlign = 'center';
+      const ink = g.measureText(title);
+      g.fillText(title, 0, (ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2);
       g.restore();
     }
   }
@@ -561,16 +580,22 @@
     });
     prev.disabled = neighbor(page, -1) === page;
     next.disabled = neighbor(page, 1) === page;
-    for (const btn of noteButtons) btn.hidden = page !== 0 || !available(+btn.dataset.chapter);
+    for (const btn of noteButtons) {
+      const chapter = +btn.dataset.chapter;
+      btn.hidden = page !== 0 || !available(chapter);
+      btn.style.setProperty('--shift', (noteOffset(chapter) / 1024) * 100 + '%');
+    }
     back.hidden = page === 0;
     back.style.setProperty('--stock', chapters[id][1]);
     const missing = Object.keys(hiddenUntil).some((i) => !available(i));
     undo.hidden = !missing;
     hint.textContent = missing
-      ? '撕下的章節會在 30 秒後貼回。'
+      ? compact.matches
+        ? '30 秒後貼回。'
+        : '撕下的章節會在 30 秒後貼回。'
       : page === 0
-        ? (compact.matches ? '左右滑動看跨頁。' : '') + '點便條進入章節，拖動右下角可撕下。'
-        : chapters[id][0] + '　·　點頁邊翻頁，點紙籤跳章節。';
+        ? (compact.matches ? '左右滑動看跨頁。\n' : '') + '點便條進入章節，拖動右下角可撕下。'
+        : chapters[id][0] + '　·　拖動頁邊翻頁，點紙籤跳章節。';
     image.alt =
       page === 0
         ? '筆記本目錄。' +
@@ -590,23 +615,27 @@
     rest();
     sync();
   }
+  function readingOffset(dest) {
+    return dest === 0
+      ? 0
+      : Math.min(
+          viewport.scrollWidth - viewport.clientWidth,
+          book.offsetLeft + book.clientWidth / 2,
+        );
+  }
   function go(dest, riffle = false) {
+    release(true);
     if (dest < 0 || dest > last || !available(chapterOf(dest))) return;
     if (route) {
       if (route.dest === dest) return;
       endRoute();
     }
 
-    // On a narrow screen a jump can otherwise land entirely out of view.
-    if (compact.matches && (riffle || dest % chapterSize === 0)) {
-      const left =
-        dest === 0
-          ? 0
-          : Math.min(
-              viewport.scrollWidth - viewport.clientWidth,
-              book.offsetLeft + book.clientWidth / 2,
-            );
-      viewport.scrollTo({ left, behavior: reduced.matches ? 'instant' : 'smooth' });
+    if (compact.matches) {
+      viewport.scrollTo({
+        left: readingOffset(dest),
+        behavior: reduced.matches ? 'instant' : 'smooth',
+      });
     }
     if (dest === page) return;
     peel = null;
@@ -634,22 +663,7 @@
     const total = leafTime + interval * (count - 1);
     route = { dest, frame: 0 };
     sync();
-    // Keep moving frames near display resolution. The final raster uses the
-    // full photograph again so that writing retains its original precision.
-    const scale = book.clientWidth < 800 ? 0.5 : 0.75;
-    canvas.width = clean.width * scale;
-    canvas.height = spreadHeight * scale;
-    ctx.scale(scale, scale);
-    ctx.translate(0, headroom);
-    const surfaces = new Map();
-    function spread(index) {
-      if (!surfaces.has(index)) {
-        const surface = sheet();
-        paintBase(surface.getContext('2d'), stops[index]);
-        surfaces.set(index, surface);
-      }
-      return surfaces.get(index);
-    }
+    const render = prepareTurn(stops, book.clientWidth < 800 ? 0.5 : 0.75);
     const start = performance.now();
     function tick(now) {
       const elapsed = Math.max(0, now - start);
@@ -668,6 +682,31 @@
         const t = phase * phase * (3 - 2 * phase);
         leaves.push({ index, t });
       }
+      render(leaves);
+      route.frame = requestAnimationFrame(tick);
+    }
+    tick(start);
+  }
+  // Clicks, chapter jumps and direct manipulation share the sheet textures.
+  function prepareTurn(stops, scale) {
+    // Keep the full-resolution image in place until the first drag frame.
+    if (scale !== 1) {
+      canvas.width = clean.width * scale;
+      canvas.height = spreadHeight * scale;
+    }
+    ctx.setTransform(scale, 0, 0, scale, 0, headroom * scale);
+    const surfaces = new Map();
+    function spread(index) {
+      if (!surfaces.has(index)) {
+        const surface = sheet();
+        paintBase(surface.getContext('2d'), stops[index]);
+        surfaces.set(index, surface);
+      }
+      return surfaces.get(index);
+    }
+    return (leaves) => {
+      const first = leaves[0].index,
+        last = leaves[leaves.length - 1].index;
       ctx.clearRect(0, -headroom, clean.width, spreadHeight);
       ctx.drawImage(spread(first), 0, 0, spine, spreadHeight, 0, -headroom, spine, spreadHeight);
       const width = clean.width - spine;
@@ -684,12 +723,10 @@
       );
       // Paint from the two resting stacks toward the highest point of the arc.
       leaves.sort((a, b) => Math.abs(b.t - 0.5) - Math.abs(a.t - 0.5));
-      for (const { index, t } of leaves) {
-        drawLeaf(t, stops[index], spread(index), spread(index + 1));
+      for (const { index, t, rise } of leaves) {
+        drawLeaf(t, stops[index], spread(index), spread(index + 1), rise);
       }
-      route.frame = requestAnimationFrame(tick);
-    }
-    tick(start);
+    };
   }
   function saveExpiry() {
     try {
@@ -748,7 +785,7 @@
       const [x, y] = point(e),
         corner = notes[id - 1].xy[2];
       const hit = Math.max(86, (32 * 1536) / book.getBoundingClientRect().width);
-      if (Math.abs(x - corner[0]) < hit && Math.abs(y - corner[1]) < hit) {
+      if (Math.abs(x - corner[0]) < hit && Math.abs(y - noteOffset(id) - corner[1]) < hit) {
         origin = { x, y, pid: e.pointerId };
         btn.setPointerCapture(e.pointerId);
       }
@@ -781,47 +818,151 @@
     };
   }
   back.onclick = () => jump(0);
-  for (const [button, direction] of [
+  // Invert the same bend used by drawLeaf, up to the point being held. The
+  // average projection of a circular arc is cos(mid-angle) * sinc(half-angle).
+  // This keeps the grabbed point under the pointer even near the resting pages.
+  function dragAngle(fraction, radius) {
+    if (fraction <= 0 || fraction >= 1) return fraction;
+    const target = radius * (rightWidth - fraction * (rightWidth + leftWidth));
+    let lo = 0,
+      hi = 1;
+    for (let i = 0; i < 14; i++) {
+      const t = (lo + hi) / 2;
+      const bend = leafBend(t);
+      const half = (bend.arc * radius) / 2;
+      const x = (radius * bend.width * Math.cos(bend.base + half) * Math.sin(half)) / half;
+      if (x > target) lo = t;
+      else hi = t;
+    }
+    return (lo + hi) / 2;
+  }
+  let hold = null;
+  function release(cancelled) {
+    const h = hold;
+    hold = null;
+    if (!h) return;
+    if (h.button.hasPointerCapture(h.id)) h.button.releasePointerCapture(h.id);
+    if (!h.paint) return;
+    book.classList.remove('dragging');
+    cancelAnimationFrame(route.frame);
+    const commit = !cancelled && h.progress >= 0.5;
+    route.dest = commit ? h.dest : page;
+    const end = commit ? 1 : 0;
+    const duration = reduced.matches ? 0 : 260 * Math.sqrt(Math.abs(end - h.progress));
+    const start = performance.now();
+    const fromScroll = viewport.scrollLeft;
+    const toScroll = commit && compact.matches ? readingOffset(h.dest) : h.scroll;
+    function settle(now) {
+      const elapsed = now - start;
+      if (elapsed >= duration) {
+        viewport.scrollLeft = toScroll;
+        endRoute();
+        return;
+      }
+      const remaining = (1 - elapsed / duration) ** 3;
+      viewport.scrollLeft = toScroll + (fromScroll - toScroll) * remaining;
+      h.paint(end + (h.progress - end) * remaining, h.rise * remaining);
+      route.frame = requestAnimationFrame(settle);
+    }
+    settle(start);
+  }
+  function movePaper(e) {
+    const h = hold;
+    if (!h || e.pointerId !== h.id) return;
+    const dx = e.clientX - h.x,
+      dy = e.clientY - h.y;
+    if (!h.button.hasPointerCapture(h.id)) return;
+    if (!h.moved) {
+      if (Math.hypot(dx, dy) < 4) return;
+      h.moved = true;
+      h.button.dataset.moved = 'true';
+      if (Math.abs(dy) > Math.abs(dx)) return;
+      if (dx * h.dir > 0) {
+        // On a single-page screen, sliding away from the spine pans the spread.
+        h.pan = compact.matches;
+        if (h.pan) viewport.scrollLeft = h.scroll - dx;
+        return;
+      }
+      const low = Math.min(page, h.dest);
+      const high = Math.max(page, h.dest);
+      route = { dest: page, frame: 0 };
+      book.classList.add('dragging');
+      sync();
+      const render = prepareTurn([low, high], 1);
+      h.paint = (progress, rise) => {
+        const fraction = h.dir === 1 ? progress : 1 - progress;
+        render([{ index: 0, t: dragAngle(fraction, h.radius), rise }]);
+      };
+    }
+    if (h.pan) viewport.scrollLeft = h.scroll - dx;
+    if (!h.paint) return;
+    const distance = Math.max(0, -h.dir * dx);
+    // Bring the binding into view on phones so a thumb can cross it without
+    // leaving the screen. Include that displacement in the paper projection.
+    if (compact.matches) viewport.scrollLeft = h.scroll - h.dir * distance * 0.8;
+    const travel = distance + h.dir * (h.scroll - viewport.scrollLeft);
+    h.progress = Math.max(0, Math.min(1, travel / h.span));
+    h.rise = Math.max(-85, Math.min(85, dy / h.scale));
+    if (!route.frame)
+      route.frame = requestAnimationFrame(() => {
+        route.frame = 0;
+        h.paint(h.progress, h.rise);
+      });
+  }
+  for (const [button, dir] of [
     [prev, -1],
     [next, 1],
   ]) {
-    let from = null,
-      dragged = false;
     button.onclick = (e) => {
-      if (!dragged || !e.detail) go(neighbor(page, direction));
-      dragged = false;
+      if (!e.detail || !button.dataset.moved) go(neighbor(page, dir));
     };
     button.onpointerdown = (e) => {
-      if (e.isPrimary && e.button === 0) {
-        from = [e.clientX, e.clientY];
-        dragged = false;
-        button.setPointerCapture(e.pointerId);
-      }
+      if (!e.isPrimary || e.button !== 0 || route || hold || peel) return;
+      delete button.dataset.moved;
+      const rect = book.getBoundingClientRect(),
+        scale = rect.width / clean.width;
+      const width = dir === 1 ? rightWidth : leftWidth;
+      const radius = Math.min(
+        1,
+        Math.max(0.25, Math.abs((e.clientX - rect.left) / scale - spine) / width),
+      );
+      hold = {
+        button,
+        dir,
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        scroll: viewport.scrollLeft,
+        dest: neighbor(page, dir),
+        radius,
+        span: radius * (leftWidth + rightWidth) * scale,
+        scale,
+      };
+      button.setPointerCapture(e.pointerId);
     };
-    button.onpointercancel = () => {
-      from = null;
-    };
+    button.onpointermove = movePaper;
     button.onpointerup = (e) => {
-      if (!from) return;
-      const dx = e.clientX - from[0],
-        dy = e.clientY - from[1];
-      from = null;
-      dragged = Math.hypot(dx, dy) > 12;
-      if (dragged && Math.abs(dx) > 24 && Math.abs(dx) > 1.4 * Math.abs(dy))
-        go(neighbor(page, dx < 0 ? 1 : -1));
+      if (hold?.id === e.pointerId) release(false);
+    };
+    button.onlostpointercapture = button.onpointercancel = (e) => {
+      if (hold?.id === e.pointerId) release(true);
     };
   }
+  window.addEventListener('blur', () => release(true));
   document.addEventListener('keydown', (e) => {
     if (menu.open || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key === 'Escape') release(true);
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       go(neighbor(route?.dest ?? page, e.key === 'ArrowRight' ? 1 : -1));
     }
   });
   reduced.addEventListener('change', () => {
+    release(true);
     if (reduced.matches) endRoute();
   });
   compact.addEventListener('change', () => {
+    release(true);
     if (!route) rest();
     sync();
   });

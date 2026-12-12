@@ -83,6 +83,106 @@ async function checkBook(browser, width, height) {
   console.log('PASS continuous chapter tabs, menu, ribbon and restore at ' + width + 'px');
 }
 
+// Exercise native pointer capture on both desktop and a touch-only, single-page view.
+async function checkDrag(browser, touch) {
+  const width = touch ? 390 : 1440;
+  const page = await browser.newPage({
+    viewport: { width, height: touch ? 844 : 900 },
+    hasTouch: touch,
+  });
+  page.setDefaultTimeout(4500);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(new URL('paper-study/', process.env.BASE_URL).href);
+  const land = (n) => page.waitForSelector('.book[data-page="' + n + '"]:not(.turning)');
+  await land(0);
+  const cdp = await page.context().newCDPSession(page);
+  const finger = (type, x) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: x === undefined ? [] : [{ x: Math.round(width * x), y: 425 }],
+    });
+  const down = async (x) => {
+    if (touch) return finger('touchStart', x);
+    await page.mouse.move(width * x, 425);
+    await page.mouse.down();
+  };
+  const move = async (x) => {
+    if (touch) await finger('touchMove', x);
+    else await page.mouse.move(width * x, 425, { steps: 3 });
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  };
+  const up = () => (touch ? finger('touchEnd') : page.mouse.up());
+  const snapshot = () =>
+    page.locator('#spread').evaluate((canvas) => {
+      const ctx = canvas.getContext('2d');
+      // Downsample the visible sheet so the check follows its artwork, not a CSS state.
+      const small = document.createElement('canvas');
+      small.width = 120;
+      small.height = 80;
+      small.getContext('2d').drawImage(ctx.canvas, 0, 0, 120, 80);
+      return small.toDataURL();
+    });
+  if (touch) {
+    await page.locator('.yellow').tap();
+    await land(3);
+  }
+  const origin = touch ? 3 : 0;
+  const before = await snapshot();
+  await down(0.85);
+  await move(0.72);
+  const near = await snapshot();
+  assert.notEqual(near, before, 'paper moves before release');
+  await move(0.31);
+  const far = await snapshot();
+  assert.notEqual(far, near, 'paper follows the pointer');
+  await page.waitForTimeout(470);
+  assert.equal(await snapshot(), far, 'paper stays held');
+  assert.equal(await page.locator('.book').getAttribute('data-page'), String(origin));
+  await move(0.72);
+  assert.equal(await snapshot(), near, 'dragging back retraces the bend');
+  await up();
+  await land(origin);
+  assert.equal(await snapshot(), before, 'short release restores the original sheet');
+
+  await down(0.85);
+  await move(0.25);
+  if (touch) await finger('touchCancel');
+  else {
+    await page.keyboard.press('Escape');
+    await up();
+  }
+  await land(origin);
+  await down(0.85);
+  await move(0.25);
+  await up();
+  await land(origin + 1);
+  if (touch) {
+    await down(0.1);
+    await move(0.94);
+    await up();
+    await land(origin + 1);
+    assert(
+      await page.locator('.viewport').evaluate((el) => el.scrollLeft < 100),
+      'can pan to the left page',
+    );
+  }
+  await down(0.19);
+  await move(0.8);
+  await up();
+  await land(origin);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log(
+    'PASS live drag, hold, reversal, cancellation and two-way release at ' + width + 'px',
+  );
+}
+
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -91,6 +191,8 @@ async function checkBook(browser, width, height) {
   try {
     await checkBook(browser, 1440, 900);
     await checkBook(browser, 390, 844);
+    await checkDrag(browser, false);
+    await checkDrag(browser, true);
   } finally {
     await browser.close();
   }
