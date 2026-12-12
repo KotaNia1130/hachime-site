@@ -1,4 +1,4 @@
-// One physical leaf, viewed from its opposite side on the second spread.
+// A spread is indexed by its position in the open notebook.
 (async () => {
   const image = document.querySelector('.book img');
   const canvas = document.querySelector('canvas');
@@ -41,46 +41,19 @@
   const spine = 765;
   const rightWidth = 692;
   const leftWidth = 686;
-  const strips = 150;
+  const strips = 90;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Shade the continuous sheet before projecting it. Adjacent bands can overlap
-  // by one screen pixel without painting a darker seam along their joins.
-  const lit = document.createElement('canvas');
-  lit.width = clean.width;
-  lit.height = clean.height;
-  const light = lit.getContext('2d');
-  function shadePaper(t, lift) {
-    light.clearRect(0, 0, lit.width, lit.height);
-    light.drawImage(after, 0, 0);
-    light.drawImage(before, spine, 0, rightWidth, 1024, spine, 0, rightWidth, 1024);
-    for (const edge of [spine - leftWidth, spine + rightWidth]) {
-      const shade = light.createLinearGradient(spine, 0, edge, 0);
-      for (let i = 0; i <= 12; i++) {
-        const u = i / 12;
-        const angle = Math.PI * t + (u * 1.54 - 0.63) * lift;
-        shade.addColorStop(u, 'rgba(65,48,30,' + 0.18 * Math.sin(angle) ** 2 + ')');
-      }
-      light.fillStyle = shade;
-      light.fillRect(Math.min(edge, spine), 0, Math.abs(edge - spine), 1024);
-    }
-  }
-
-  function draw(t, leafPage) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (t === 0 || t === 1) {
-      ctx.drawImage(t ? after : before, 0, 0);
-      return;
-    }
-    // The left leaf with the yellow note stays put until the turning leaf lands.
-    ctx.drawImage(after, 0, 0);
-    ctx.drawImage(before, 0, 0, spine, 1024, 0, 0, spine, 1024);
+  function drawLeaf(t, leafPage, before, after) {
     const lift = Math.sin(Math.PI * t);
-    shadePaper(t, lift);
+
+    const scale = canvas.width / clean.width;
     const step = (rightWidth + (leftWidth - rightWidth) * t) / strips;
     let x = spine;
     let z = 0;
     const bands = [];
+    let minX = spine,
+      maxX = spine;
     for (let i = 0; i < strips; i++) {
       const u = (i + 0.5) / strips;
       // Increasing rotation toward the free edge bows the sheet around the binding.
@@ -89,16 +62,20 @@
       z += step * Math.sin(angle);
       bands.push({ x, dx, z, u });
       x += dx;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
     }
-    const reach = Math.abs(x - spine);
-    const shadowWidth = Math.max(18, reach * 0.68);
+    const shadowWidth = 24 + 135 * lift;
     const shadow = ctx.createLinearGradient(x, 0, x + shadowWidth, 0);
-    shadow.addColorStop(0, 'rgba(60, 44, 25,' + 0.18 * lift + ')');
+    shadow.addColorStop(0, 'rgba(60, 44, 25,' + 0.25 * lift + ')');
     shadow.addColorStop(1, 'transparent');
     ctx.fillStyle = shadow;
     ctx.fillRect(x, 58, shadowWidth, 903);
 
-    for (const { x, dx, z, u } of bands) {
+    const outline = new Path2D();
+    outline.moveTo(spine, 52);
+    for (const band of bands) {
+      const { x, dx, z, u } = band;
       const front = dx >= 0;
       const width = front ? rightWidth : leftWidth;
       const sx = front ? spine + u * width : spine - u * width;
@@ -116,14 +93,18 @@
           top = Math.min(top, y + (sx - fx) * Math.tan(front ? angle : -angle));
       }
       const bottom = 968 - 8 * u - rounding;
-      const y = top - z * 0.04;
+      const y = top - z * 0.038;
       const height = bottom - top + z * 0.032;
-      const left = Math.min(x, x + dx);
-      const bandWidth = Math.abs(dx) + 1.1;
-      const slant = (-0.13 * z) / height;
-      ctx.setTransform(1, 0, slant, 1, 0.085 * z - slant * y, 0);
+      // Rounding adjoining boundaries together keeps each paper strip opaque
+      // without an expensive shear and texture upload for every strip.
+      const left = Math.round(Math.min(x, x + dx) * scale) / scale;
+      const bandWidth = Math.abs(Math.round((x + dx) * scale) - Math.round(x * scale)) / scale;
+      const lip = 2 * lift * u;
+      band.bottom = y + height;
+      outline.lineTo(x + dx, Math.max(12, y + lip));
+      if (!bandWidth) continue;
       ctx.drawImage(
-        lit,
+        front ? before : after,
         sx - width / (2 * strips),
         top,
         width / strips,
@@ -134,7 +115,15 @@
         height,
       );
     }
-    ctx.resetTransform();
+    for (const band of bands.reverse()) outline.lineTo(band.x, band.bottom);
+    outline.closePath();
+    const shade = ctx.createLinearGradient(minX, 0, maxX, 0);
+    shade.addColorStop(0, `rgba(74,49,29,${0.2 * lift})`);
+    shade.addColorStop(0.42, `rgba(97,64,35,${0.085 * lift})`);
+    shade.addColorStop(0.86, `rgba(255,248,219,${0.19 * lift})`);
+    shade.addColorStop(1, `rgba(110,84,61,${0.18 * lift})`);
+    ctx.fillStyle = shade;
+    ctx.fill(outline, 'nonzero');
   }
 
   const chapters = [
@@ -177,6 +166,7 @@
   ];
   const ink = createInkLayer();
   const nav = document.querySelector('nav');
+  const viewport = document.querySelector('.viewport');
   const prev = document.querySelector('.previous'),
     next = document.querySelector('.next');
   const back = document.querySelector('.back-tab'),
@@ -234,8 +224,6 @@
     c.height = 1024;
     return c;
   }
-  let before = sheet(),
-    after = sheet();
   const resting = sheet();
   function drawFlags(g, pageNumber) {
     flags.forEach((_, id) => {
@@ -281,7 +269,7 @@
       g.fillRect(width / 2 - 1, 0, 1, length);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = (compact.matches ? 26 : 22) + 'px "Noto Serif CJK TC",serif';
+      g.font = (compact.matches ? 28 : 23) + 'px "Noto Serif CJK TC",serif';
       g.fillStyle = '#3d4033';
       if (!attached) g.fillText(shortLabels[id], 0, freeEnd / 2 + 1);
       if (attached) {
@@ -340,7 +328,7 @@
     }
   }
   function snapshot(surface, p) {
-    const g = surface.getContext('2d');
+    const g = surface.getContext('2d', { willReadFrequently: true });
     paintBase(g, p);
     ink.replay(p);
     g.save();
@@ -435,6 +423,8 @@
   function endRoute() {
     if (!route) return;
     cancelAnimationFrame(route.frame);
+    canvas.width = clean.width;
+    canvas.height = clean.height;
     page = route.dest;
     route = null;
     rest();
@@ -454,47 +444,80 @@
     peel = null;
     wet = null;
     tool = '';
+    // On a narrow screen a jump can otherwise land entirely out of view.
+    if (compact.matches && dest % chapterSize === 0) {
+      const left = dest === 0 ? 0 : viewport.scrollWidth - viewport.clientWidth;
+      viewport.scrollTo({ left, behavior: reduced.matches ? 'instant' : 'smooth' });
+    }
     if (reduced.matches) {
       page = dest;
       rest();
       sync();
       return;
     }
-    const dir = Math.sign(dest - page),
-      steps = [];
-    if (riffle)
-      for (let p = page + dir; p !== dest; p += dir) if (available(chapterOf(p))) steps.push(p);
-    steps.push(dest);
-    // Use actual intervening spreads, sampling six leaves on longer jumps.
-    const stops =
-      steps.length <= 6
-        ? steps
-        : Array.from({ length: 6 }, (_, i) => steps[Math.ceil(((i + 1) * steps.length) / 6) - 1]);
+    // Group long jumps at the actual chapter boundaries. Each visible flag
+    // travels on its own leaf, in the same order in either direction.
+    const low = Math.min(page, dest);
+    const high = Math.max(page, dest);
+    const stops = [low];
+    if (riffle) {
+      for (let p = low + 1; p < high; p++) {
+        if (available(chapterOf(p)) && (high - low <= 6 || p % chapterSize === 0)) stops.push(p);
+      }
+    }
+    stops.push(high);
+    const forward = dest > page;
+    const count = stops.length - 1;
+    const leafTime = count === 1 ? 410 : 268;
+    const interval = 85;
+    const total = leafTime + interval * (count - 1);
     route = { dest, frame: 0 };
     sync();
-    let position = 0;
-    function leaf() {
-      const to = stops[position],
-        forward = to > page;
-      snapshot(before, Math.min(page, to));
-      snapshot(after, Math.max(page, to));
-      const started = performance.now(),
-        duration = stops.length === 1 ? 465 : position === stops.length - 1 ? 210 : 112;
-      function tick(now) {
-        const t = Math.min(1, (now - started) / duration);
-        const eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
-        draw(forward ? eased : 1 - eased, Math.min(page, to));
-        if (t < 1) {
-          route.frame = requestAnimationFrame(tick);
-          return;
-        }
-        page = to;
-        if (++position < stops.length) leaf();
-        else endRoute();
+    // Keep moving frames near display resolution. The final raster uses the
+    // full photograph again so that writing retains its original precision.
+    const scale = book.clientWidth < 800 ? 0.5 : 0.75;
+    canvas.width = clean.width * scale;
+    canvas.height = clean.height * scale;
+    ctx.scale(scale, scale);
+    const surfaces = new Map();
+    function spread(index) {
+      if (!surfaces.has(index)) {
+        const surface = sheet();
+        snapshot(surface, stops[index]);
+        surfaces.set(index, surface);
+      }
+      return surfaces.get(index);
+    }
+    const start = performance.now();
+    function tick(now) {
+      const elapsed = Math.max(0, now - start);
+      if (elapsed >= total) {
+        endRoute();
+        return;
+      }
+      // Run a continuous fan of leaves. The two stationary halves border the
+      // moving stack, so a flag cannot appear on both sides of the binding.
+      const time = forward ? elapsed : total - elapsed;
+      const first = Math.max(0, Math.ceil((time - leafTime) / interval));
+      const last = Math.min(count - 1, Math.floor(time / interval));
+      const leaves = [];
+      for (let index = first; index <= last; index++) {
+        const phase = (time - index * interval) / leafTime;
+        const t = phase * phase * (3 - 2 * phase);
+        leaves.push({ index, t });
+      }
+      ctx.clearRect(0, 0, clean.width, clean.height);
+      ctx.drawImage(spread(first), 0, 0, spine, 1024, 0, 0, spine, 1024);
+      const width = clean.width - spine;
+      ctx.drawImage(spread(last + 1), spine, 0, width, 1024, spine, 0, width, 1024);
+      // Paint from the two resting stacks toward the highest point of the arc.
+      leaves.sort((a, b) => Math.abs(b.t - 0.5) - Math.abs(a.t - 0.5));
+      for (const { index, t } of leaves) {
+        drawLeaf(t, stops[index], spread(index), spread(index + 1));
       }
       route.frame = requestAnimationFrame(tick);
     }
-    leaf();
+    tick(start);
   }
   function saveExpiry() {
     try {

@@ -34,7 +34,7 @@ button:focus-visible {
   overscroll-behavior-x: contain;
 }
 .desk {
-  --book-width: clamp(650px, 80vw, 1850px);
+  --book-width: min(76.5vw, 1850px);
   background: #936a46 url('oak.webp') center center / cover no-repeat;
   position: relative;
   width: 100%;
@@ -42,7 +42,7 @@ button:focus-visible {
   display: grid;
   grid-template-columns: var(--book-width) 1fr;
   align-content: center;
-  padding: clamp(46px, 6vw, 110px) 0 12px clamp(46px, 7.4vw, 150px);
+  padding: clamp(16px, 3.3svh, 76px) 0 12px max(8vw, (100vw - 2050px) / 2);
   overflow: clip;
 }
 .book {
@@ -62,7 +62,7 @@ button:focus-visible {
   height: 100%;
   display: block;
 }
-.surface {
+.paper {
   filter: drop-shadow(1px 2px 1px #38261680) drop-shadow(4px 10px 6px #29180d64);
 }
 /* The flags are painted into the paper. These targets follow the same coordinates. */
@@ -159,7 +159,7 @@ aside img {
   max-width: 100%;
   object-fit: contain;
   transform: rotate(var(--angle));
-  filter: drop-shadow(2px 4px 2px #46351e3b);
+  filter: drop-shadow(1px 2px 1px #3426145e) drop-shadow(3px 5px 3px #38241140);
   transition:
     filter 0.16s,
     rotate 0.16s;
@@ -167,25 +167,41 @@ aside img {
 }
 /* Sizes share the notebook's scale: a 14 cm pen beside a 30 cm spread. */
 aside [data-tool='water'] {
-  top: -13%;
-  right: calc(var(--book-width) * -0.09);
-  width: calc(var(--book-width) * 0.29);
+  top: calc(var(--book-width) * -0.087);
+  left: calc(var(--book-width) * 0.031);
+  width: calc(var(--book-width) * 0.218);
   aspect-ratio: 1;
-  --angle: 6deg;
+  --angle: 3deg;
+  border-radius: 50%;
+}
+aside [data-tool='water'] img {
+  position: absolute;
+  max-width: none;
+  height: 150%;
+  pointer-events: none;
 }
 aside [data-tool='pen'] {
-  left: -33%;
-  top: 28%;
-  height: calc(var(--book-width) * 0.45);
-  width: calc(var(--book-width) * 0.2);
-  --angle: 16deg;
+  left: calc(var(--book-width) * 0.032);
+  top: 30%;
+  height: calc(var(--book-width) * 0.435);
+  width: calc(var(--book-width) * 0.07);
+  rotate: 14deg;
+  --angle: -6deg;
+}
+aside [data-tool='pen'] img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+aside [data-tool='pen'] span {
+  rotate: -14deg;
 }
 aside [data-tool='eraser'] {
-  left: 6%;
-  bottom: -2%;
-  width: calc(var(--book-width) * 0.14);
+  left: calc(var(--book-width) * 0.098);
+  bottom: 6%;
+  width: calc(var(--book-width) * 0.134);
   aspect-ratio: 1;
-  --angle: -28deg;
+  --angle: -11deg;
 }
 aside span {
   position: absolute;
@@ -194,6 +210,8 @@ aside span {
   transform: translateX(-50%);
   white-space: nowrap;
   font-size: 13px;
+  color: #fff8e8;
+  text-shadow: 0 1px 3px #2c1c09;
   opacity: 0;
   pointer-events: none;
 }
@@ -247,8 +265,8 @@ footer {
   grid-column: 1/-1;
   position: relative;
   justify-self: center;
-  background: #f3e8ceeb;
-  margin: 12px 0 0;
+  background: #f3e8cee6;
+  margin: 9px 8vw 0 0;
   box-shadow: 1px 2px 2px #49321f50;
   transform: rotate(-0.5deg);
   text-align: center;
@@ -261,12 +279,12 @@ footer {
 @media (max-width: 760px) {
   .desk {
     --book-width: clamp(665px, 135vw, 910px);
-    width: calc(var(--book-width) + 38px);
+    width: calc(var(--book-width) + 60px);
     min-height: 100svh;
     align-content: center;
-    background-position: 20% center;
+    background-position: 12% center;
     grid-template-columns: 100%;
-    padding: clamp(60px, 10svh, 108px) 0 22px 30px;
+    padding: clamp(68px, 11svh, 112px) 0 22px 24px;
   }
   .book,
   aside {
@@ -279,22 +297,24 @@ footer {
     z-index: 2;
   }
   aside [data-tool='water'] {
-    top: auto;
-    bottom: -150px;
-    left: 57%;
+    top: calc(100% + 6px);
+    left: 65%;
     right: auto;
-    width: calc(var(--book-width) * 0.24);
+    width: calc(var(--book-width) * 0.184);
   }
   aside [data-tool='pen'] {
     height: calc(var(--book-width) * 0.42);
-    width: 15%;
-    left: 18%;
-    top: calc(100% - 75px);
-    --angle: 65deg;
+    width: 7%;
+    left: 19%;
+    top: calc(100% - var(--book-width) * 0.115);
+    rotate: 73deg;
+  }
+  aside [data-tool='pen'] span {
+    rotate: -73deg;
   }
   aside [data-tool='eraser'] {
     bottom: auto;
-    left: 44%;
+    left: 42%;
     top: calc(100% + 26px);
     width: calc(var(--book-width) * 0.13);
   }
@@ -306,7 +326,7 @@ footer {
     left: 10px;
     justify-self: start;
     max-width: calc(100vw - 36px);
-    margin-top: 153px;
+    margin: calc(var(--book-width) * 0.23) 0 0;
     font-size: 13px;
     padding: 5px 10px;
   }
