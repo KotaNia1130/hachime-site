@@ -5,7 +5,20 @@
   const book = document.querySelector('.book');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  await image.decode();
+  const handwriting = '"Notebook Hand", cursive';
+  const titleFace = '"Field Title", serif';
+  await Promise.all([
+    image.decode(),
+    document.fonts.load('40px "Notebook Hand"').catch(() => []),
+    document.fonts.load('600 56px "Field Title"').catch(() => []),
+  ]);
+  // Keep page coordinates in photograph space. Extra space above the
+  // photograph lets the stepped tabs rise past the original crop.
+  const headroom = 64;
+  const spreadHeight = image.naturalHeight + headroom;
+  canvas.height = spreadHeight;
+  canvas.style.height = (spreadHeight / image.naturalHeight) * 100 + '%';
+  canvas.style.top = (-headroom / image.naturalHeight) * 100 + '%';
 
   // Keep the original binding, desk and page stack on both spreads. Sample
   // unmarked areas of the same stock for the underlying pages and the verso.
@@ -87,7 +100,7 @@
       // Only a flag attached to this particular leaf extends its turning silhouette.
       const flagId = leafPage / chapterSize;
       if (Number.isInteger(flagId) && flagId > 0 && available(flagId)) {
-        const [x, y, angle] = flags[flagId];
+        const { x, y, angle } = flagPosition(flagId, leafPage);
         const fx = front ? x : 2 * spine - x;
         if (Math.abs(sx - fx) < flagWidth / 2)
           top = Math.min(top, y + (sx - fx) * Math.tan(front ? angle : -angle));
@@ -101,12 +114,12 @@
       const bandWidth = Math.abs(Math.round((x + dx) * scale) - Math.round(x * scale)) / scale;
       const lip = 2 * lift * u;
       band.bottom = y + height;
-      outline.lineTo(x + dx, Math.max(12, y + lip));
+      outline.lineTo(x + dx, y + lip);
       if (!bandWidth) continue;
       ctx.drawImage(
         front ? before : after,
         sx - width / (2 * strips),
-        top,
+        top + headroom,
         width / strips,
         bottom - top,
         left,
@@ -148,7 +161,7 @@
         [242, 559],
       ],
       patch: [175, 108, 501, 485],
-      label: [272, 268],
+      label: [259, 296],
       angle: -0.078,
     },
     {
@@ -160,7 +173,7 @@
         [929, 818],
       ],
       patch: [890, 549, 430, 307],
-      label: [981, 686],
+      label: [962, 691],
       angle: -0.01,
     },
   ];
@@ -184,24 +197,16 @@
   // Positions refer to the photographed page edge in the 1536 × 1024 spread.
   const compact = matchMedia('(max-width:760px)');
   const shortLabels = ['首頁', '新手', '圖鑑', '飼養', '繁殖', '用品', '八目'];
-  const flags = [
-    [104, 13, -0.035],
-    [855, 13, 0.028],
-    [951, 10, -0.021],
-    [1047, 12, 0.023],
-    [1143, 9, -0.034],
-    [1239, 13, 0.031],
-    [1335, 11, -0.024],
-  ];
-  const flagWidth = 74,
-    flagLength = 117;
+  const flagWidth = 110;
+  const flagLength = 154;
   function flagPosition(id, p) {
-    const [x, y, angle] = flags[id];
     const flipped = id > 0 && p > id * chapterSize;
+    const x = id === 0 ? 126 : 847 + (id - 1) * 98;
+    const tilt = [-0.026, 0.024, -0.013, 0.018, -0.023, 0.028, -0.016][id];
     return {
       x: flipped ? 2 * spine - x : x,
-      y,
-      angle: flipped ? -angle : angle,
+      y: id === 0 ? -11 : -32 + (id - 1) * 7,
+      angle: flipped ? -tilt : tilt,
       attached: p === id * chapterSize,
     };
   }
@@ -216,18 +221,24 @@
   function sheet() {
     const c = document.createElement('canvas');
     c.width = 1536;
-    c.height = 1024;
+    c.height = spreadHeight;
     return c;
   }
   function drawFlags(g, pageNumber) {
-    flags.forEach((_, id) => {
+    // Farthest sheets first. The nearest tab covers the edge of the one behind it.
+    const order = chapters
+      .map((_, id) => id)
+      .sort(
+        (a, b) => Math.abs(pageNumber - b * chapterSize) - Math.abs(pageNumber - a * chapterSize),
+      );
+    for (const id of order) {
       const { x, y, angle, attached } = flagPosition(id, pageNumber);
-      if (!available(id)) return;
+      if (!available(id)) continue;
       g.save();
       g.translate(x, y);
       if (!attached) {
         g.beginPath();
-        g.rect(-flagWidth, 0, flagWidth * 2, 44 - y);
+        g.rect(-flagWidth, -6, flagWidth * 2, 50 - y);
         g.clip();
       }
       g.rotate(angle);
@@ -236,8 +247,13 @@
       // One translucent strip crosses the edge. The unsupported tip casts a
       // shadow; the adhesive length lets the original paper grain show through.
       const freeEnd = 45 - y;
-      g.fillStyle = 'rgba(63,48,28,.13)';
-      g.fillRect(-width / 2 + 2, 2, width, freeEnd);
+      g.fillStyle = 'rgba(63,48,28,.16)';
+      g.shadowColor = '#33241261';
+      g.shadowBlur = 5;
+      g.shadowOffsetX = 3;
+      g.shadowOffsetY = 2;
+      g.fillRect(-width / 2, 1, width, length - 1);
+      g.shadowColor = 'transparent';
       g.beginPath();
       g.moveTo(-width / 2, 1);
       g.lineTo(width / 2, -0.5);
@@ -252,7 +268,7 @@
       translucent.addColorStop(1, tint + 'a9');
       g.fillStyle = translucent;
       g.fillRect(-width / 2, -2, width, length + 4);
-      g.globalAlpha = 0.1;
+      g.globalAlpha = 0.22;
       g.globalCompositeOperation = 'multiply';
       g.drawImage(image, 250 + id * 12, 720, width, length, -width / 2, 0, width, length);
       g.globalAlpha = 1;
@@ -263,21 +279,38 @@
       g.fillRect(width / 2 - 1, 0, 1, length);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = (compact.matches ? 28 : 23) + 'px "Noto Serif CJK TC",serif';
-      g.fillStyle = '#3d4033';
-      if (!attached) g.fillText(shortLabels[id], 0, freeEnd / 2 + 1);
+      g.font = '40px ' + handwriting;
+      g.fillStyle = '#31352b';
+      g.fillText(shortLabels[id], 0, freeEnd / 2 + 1, width - 23);
       if (attached) {
-        g.fillRect(-7, freeEnd / 2, 14, 1.5);
-        g.font = '18px "Noto Serif CJK TC",serif';
-        [...chapters[id][0]].forEach((c, i) => g.fillText(c, 0, freeEnd + 13 + i * 19));
+        // A narrow unprinted adhesive tail lets the page grain show through.
+        g.fillStyle = '#ffffff55';
+        g.fillRect(-width / 2, freeEnd, width, 2);
       }
       g.restore();
-    });
+    }
+  }
+  function paintHeading(g, p) {
+    const id = chapterOf(p);
+    const opener = p % chapterSize === 0;
+    g.save();
+    // Keep the title below the yellow note when only the left page fits.
+    if (p === 0 && compact.matches) g.translate(-680, 440);
+    g.fillStyle = '#344131';
+    g.font = '600 ' + (opener ? 56 : 33) + 'px ' + titleFace;
+    g.fillText(id === 0 ? '八目' : chapters[id][0], 904, opener ? 273 : 189);
+    if (p === 0) {
+      g.font = '44px ' + handwriting;
+      g.fillText('跳蛛觀察手帖', 905, 340);
+    }
+    g.restore();
   }
   function paintBase(g, p) {
-    g.clearRect(0, 0, clean.width, clean.height);
+    g.setTransform(1, 0, 0, 1, 0, headroom);
+    g.clearRect(0, -headroom, clean.width, spreadHeight);
     g.drawImage(clean, 0, 0);
     if (p === 0) paintNotes(g);
+    paintHeading(g, p);
     drawFlags(g, p);
   }
   function paintNotes(g) {
@@ -315,7 +348,7 @@
       }
       g.translate(...n.label);
       g.rotate(n.angle);
-      g.font = '38px "Noto Serif CJK TC",serif';
+      g.font = '62px ' + handwriting;
       g.fillStyle = '#3e4537';
       g.fillText(chapters[n.id][0], 0, 0);
       g.restore();
@@ -335,6 +368,7 @@
     book.classList.toggle('turning', !!route);
     tabs.forEach((tab, i) => {
       const { x, y, attached } = flagPosition(i, page);
+      tab.style.zIndex = String(last + 1 - Math.abs(page - i * chapterSize));
       tab.style.left = (x / 1536) * 100 + '%';
       tab.style.top = (y / 1024) * 100 + '%';
       tab.style.height = ((attached ? flagLength : 45 - y) / 1024) * 100 + '%';
@@ -367,7 +401,7 @@
     if (!route) return;
     cancelAnimationFrame(route.frame);
     canvas.width = clean.width;
-    canvas.height = clean.height;
+    canvas.height = spreadHeight;
     page = route.dest;
     route = null;
     rest();
@@ -383,7 +417,13 @@
     peel = null;
     // On a narrow screen a jump can otherwise land entirely out of view.
     if (compact.matches && dest % chapterSize === 0) {
-      const left = dest === 0 ? 0 : viewport.scrollWidth - viewport.clientWidth;
+      const left =
+        dest === 0
+          ? 0
+          : Math.min(
+              viewport.scrollWidth - viewport.clientWidth,
+              book.offsetLeft + book.clientWidth / 2,
+            );
       viewport.scrollTo({ left, behavior: reduced.matches ? 'instant' : 'smooth' });
     }
     if (reduced.matches) {
@@ -414,8 +454,9 @@
     // full photograph again so that writing retains its original precision.
     const scale = book.clientWidth < 800 ? 0.5 : 0.75;
     canvas.width = clean.width * scale;
-    canvas.height = clean.height * scale;
+    canvas.height = spreadHeight * scale;
     ctx.scale(scale, scale);
+    ctx.translate(0, headroom);
     const surfaces = new Map();
     function spread(index) {
       if (!surfaces.has(index)) {
@@ -443,10 +484,20 @@
         const t = phase * phase * (3 - 2 * phase);
         leaves.push({ index, t });
       }
-      ctx.clearRect(0, 0, clean.width, clean.height);
-      ctx.drawImage(spread(first), 0, 0, spine, 1024, 0, 0, spine, 1024);
+      ctx.clearRect(0, -headroom, clean.width, spreadHeight);
+      ctx.drawImage(spread(first), 0, 0, spine, spreadHeight, 0, -headroom, spine, spreadHeight);
       const width = clean.width - spine;
-      ctx.drawImage(spread(last + 1), spine, 0, width, 1024, spine, 0, width, 1024);
+      ctx.drawImage(
+        spread(last + 1),
+        spine,
+        0,
+        width,
+        spreadHeight,
+        spine,
+        -headroom,
+        width,
+        spreadHeight,
+      );
       // Paint from the two resting stacks toward the highest point of the arc.
       leaves.sort((a, b) => Math.abs(b.t - 0.5) - Math.abs(a.t - 0.5));
       for (const { index, t } of leaves) {
@@ -486,7 +537,7 @@
     sync();
   };
   function point(e) {
-    const b = canvas.getBoundingClientRect();
+    const b = book.getBoundingClientRect();
     return [
       Math.round(((e.clientX - b.left) * 1536) / b.width),
       Math.round(((e.clientY - b.top) * 1024) / b.height),
@@ -512,7 +563,7 @@
       skip = false;
       const [x, y] = point(e),
         corner = notes[id - 1].xy[2];
-      const hit = Math.max(86, (32 * 1536) / canvas.getBoundingClientRect().width);
+      const hit = Math.max(86, (32 * 1536) / book.getBoundingClientRect().width);
       if (Math.abs(x - corner[0]) < hit && Math.abs(y - corner[1]) < hit) {
         origin = { x, y, pid: e.pointerId };
         btn.setPointerCapture(e.pointerId);
