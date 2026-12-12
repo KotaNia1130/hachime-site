@@ -1,3 +1,14 @@
+@font-face {
+  font-family: 'Notebook Hand';
+  src: url('hand.woff') format('woff');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Field Title';
+  src: url('../assets/fonts/field-title.woff') format('woff');
+  font-weight: 600;
+  font-display: swap;
+}
 * {
   box-sizing: border-box;
 }
@@ -5,7 +16,7 @@ html {
   background: #886343;
   color: #382f24;
   font:
-    16px/1.5 Georgia,
+    21px/1.4 'Notebook Hand',
     'Noto Serif CJK TC',
     'Songti TC',
     serif;
@@ -34,7 +45,7 @@ button:focus-visible {
   overscroll-behavior-x: contain;
 }
 .desk {
-  --book-width: min(87vw, 137svh, 1780px);
+  --book-width: min(99vw, 2120px);
   background: #936a46 url('oak.webp') center center / cover no-repeat;
   position: relative;
   width: 100%;
@@ -43,7 +54,7 @@ button:focus-visible {
   grid-template-columns: var(--book-width);
   justify-content: center;
   align-content: center;
-  padding: 14px 0;
+  padding: calc(var(--book-width) * 0.032 + 10px) 0 18px;
   overflow: clip;
 }
 .book {
@@ -75,9 +86,16 @@ nav {
 nav button {
   position: absolute;
   pointer-events: auto;
-  width: 4.9%;
+  width: 7.16%;
   background: transparent;
   transform: translateX(-50%);
+}
+/* Extend short tabs into the empty space above the paper for touch. */
+nav button::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 40px;
 }
 nav button:focus-visible {
   outline-offset: 2px;
@@ -134,7 +152,7 @@ nav button:focus-visible {
   top: 53%;
   writing-mode: vertical-rl;
   letter-spacing: 0.15em;
-  font-size: clamp(11px, 1.1vw, 16px);
+  font-size: clamp(18px, 1.7vw, 26px);
   padding: 0.7em 0.25em;
   --tilt: 1deg;
 }
@@ -150,7 +168,7 @@ footer {
   box-shadow: 1px 2px 2px #49321f50;
   transform: rotate(-0.5deg);
   text-align: center;
-  font-size: 14px;
+  font-size: clamp(21px, 1.65vw, 28px);
   padding: 5px 13px;
 }
 #undo {
@@ -158,13 +176,13 @@ footer {
 }
 @media (max-width: 760px) {
   .desk {
-    --book-width: clamp(612px, 172vw, 910px);
-    width: calc(var(--book-width) + 36px);
+    --book-width: clamp(636px, 196vw, 1120px);
+    width: calc(var(--book-width) + 16px);
     min-height: 100svh;
     align-content: center;
     background-position: 12% center;
     grid-template-columns: 100%;
-    padding: 24px 18px;
+    padding: 48px 8px 18px;
   }
   .leaf {
     touch-action: pan-x pan-y pinch-zoom;
@@ -175,7 +193,7 @@ footer {
     justify-self: start;
     max-width: calc(100vw - 36px);
     margin: 16px 0 0;
-    font-size: 13px;
+    font-size: 20px;
     padding: 5px 10px;
   }
 }
