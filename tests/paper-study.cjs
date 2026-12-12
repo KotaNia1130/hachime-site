@@ -15,11 +15,22 @@ async function checkBook(browser, width, height) {
   await land(0);
   const flags = page.locator('.flag');
   const ribbon = page.locator('.ribbon');
+  // The dark fabric must be part of the cover texture under the turning leaves.
+  const hasRibbonInk = () =>
+    page.locator('#spread').evaluate((canvas) => {
+      const y = canvas.height - document.querySelector('.paper').naturalHeight + 140;
+      const [red] = canvas.getContext('2d').getImageData(144, y, 1, 1).data;
+      return red < 140;
+    });
+  assert(await ribbon.isVisible());
+  assert(await hasRibbonInk());
   assert.equal(await flags.count(), 6);
   for (let i = 0; i < 6; i++) {
     const flag = flags.nth(i);
     await click(flag);
     await land((i + 1) * 3);
+    assert(await ribbon.isHidden());
+    assert.equal(await hasRibbonInk(), false);
     assert.equal(await flag.getAttribute('aria-current'), 'page');
     // Sample the centre of the strip across the page edge. A cut, highlight or
     // shadow between its two halves produces a sharp step in mean luminance.
@@ -48,6 +59,8 @@ async function checkBook(browser, width, height) {
   assert(after.x < before.x && after.height < before.height);
   await click(page.locator('#brand'));
   await land(0);
+  assert(await ribbon.isVisible());
+  assert(await hasRibbonInk());
   await page.reload();
   await land(0);
   await click(ribbon);

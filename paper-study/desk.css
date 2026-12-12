@@ -326,40 +326,15 @@ dialog button:hover {
 nav .ribbon {
   position: absolute;
   pointer-events: auto;
-  top: 3.6%;
-  left: 5.85%;
+  top: 4.5%;
+  left: 6.8%;
   width: 5.35%;
   height: 14%;
   transform: rotate(-2deg);
-  filter: drop-shadow(3px 4px 3px #301c0b70);
 }
-.ribbon span {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  inset: 0;
+.ribbon:hover {
+  background: #fff7d514;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
-  background:
-    repeating-linear-gradient(90deg, #11290d30 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(#fff5bc1a 0 1px, transparent 1px 2px),
-    linear-gradient(#17291e, #77886f 4%, #40583a 9%, #374b32 18%, #45593c 65%, #384831);
-  border-radius: 7% 7% 0 0;
-}
-.ribbon span::after {
-  content: '';
-  position: absolute;
-  inset: 4% 6% 0;
-  border-inline: 1px dashed #e7d5a583;
-}
-.ribbon img {
-  width: 80%;
-  filter: invert(1) sepia(1) saturate(1.4);
-  mix-blend-mode: screen;
-  transform: translateY(-12%);
-}
-.ribbon:hover span,
-.ribbon:focus-visible span {
-  filter: brightness(1.12);
 }
 dialog button[aria-current] {
   color: #586e3e;
