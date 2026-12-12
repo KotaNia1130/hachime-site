@@ -183,6 +183,45 @@ async function checkDrag(browser, touch) {
   );
 }
 
+// Freeze halfway through each motion to check that back turns start on
+// the left and that direction changes do not jump straight to a resting page.
+async function checkTurnFrames(browser) {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 960 } });
+  const start = new Date(2026, 0, 1);
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
+  await page.goto(new URL('paper-study/', process.env.BASE_URL).href);
+  await page.waitForSelector('.book[data-page="0"]');
+  const pose = () =>
+    page.locator('#spread').evaluate((canvas) => {
+      const small = document.createElement('canvas');
+      small.width = 96;
+      small.height = 68;
+      small.getContext('2d').drawImage(canvas, 0, 0, 96, 68);
+      return small.toDataURL();
+    });
+  const home = await pose();
+  await page.keyboard.press('ArrowRight');
+  await page.clock.fastForward(212);
+  const forward = await pose();
+  assert(forward !== home);
+  await page.keyboard.press('ArrowLeft');
+  assert((await pose()) === forward, 'no snap when reversing a moving leaf');
+  await page.clock.fastForward(300);
+  assert((await pose()) === home);
+  await page.keyboard.press('ArrowRight');
+  await page.clock.fastForward(560);
+  assert.equal(await page.locator('.book').getAttribute('data-page'), '1');
+  await page.keyboard.press('ArrowLeft');
+  await page.clock.fastForward(212);
+  const back = await pose();
+  assert(back !== forward && back !== home, 'the returning leaf has its own bend');
+  await page.clock.fastForward(400);
+  assert((await pose()) === home);
+  await page.close();
+  console.log('PASS direction changes, distinct forward/backward bends and resting artwork');
+}
+
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -193,6 +232,7 @@ async function checkDrag(browser, touch) {
     await checkBook(browser, 390, 844);
     await checkDrag(browser, false);
     await checkDrag(browser, true);
+    await checkTurnFrames(browser);
   } finally {
     await browser.close();
   }
