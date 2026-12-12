@@ -183,6 +183,44 @@ async function checkDrag(browser, touch) {
   );
 }
 
+// Pull the top corner down to expose the paper beyond the rounded tip.
+// A straight, full-height shadow leaves a dark step in this uncovered area.
+async function checkCornerShadows(browser) {
+  const page = await browser.newPage({ viewport: { width: 1552, height: 1250 } });
+  await page.goto(new URL('paper-study/', process.env.BASE_URL).href);
+  const land = (n) => page.waitForSelector('.book[data-page="' + n + '"]:not(.turning)');
+  await land(0);
+  const book = await page.locator('.book').boundingBox();
+  for (const [start, end, sample, dest] of [
+    [1390, 610, 527, 1],
+    [147, 920, 1004, 0],
+  ]) {
+    await page.mouse.move(book.x + start, book.y + 172);
+    await page.mouse.down();
+    await page.mouse.move(book.x + end, book.y + 269, { steps: 4 });
+    await page.waitForSelector('.book.dragging');
+    const contrast = await page.locator('#spread').evaluate(async (canvas, x) => {
+      await new Promise(requestAnimationFrame);
+      const headroom = canvas.height - document.querySelector('.paper').naturalHeight;
+      const pixels = canvas.getContext('2d').getImageData(x - 15, headroom + 52, 30, 7).data;
+      const columns = Array.from({ length: 30 }, (_, i) => {
+        let sum = 0;
+        for (let j = 0; j < 7; j++) sum += pixels[4 * (j * 30 + i) + 1];
+        return sum / 7;
+      });
+      return Math.max(...columns) - Math.min(...columns);
+    }, sample);
+    assert(
+      contrast < 22,
+      'Sharp shadow beyond the corner turning to page ' + dest + ' (' + contrast + ')',
+    );
+    await page.mouse.up();
+    await land(dest);
+  }
+  await page.close();
+  console.log('PASS soft shadows beyond both lifted corners');
+}
+
 // Freeze halfway through each motion to check that back turns start on
 // the left and that direction changes do not jump straight to a resting page.
 async function checkTurnFrames(browser) {
@@ -232,6 +270,7 @@ async function checkTurnFrames(browser) {
     await checkBook(browser, 390, 844);
     await checkDrag(browser, false);
     await checkDrag(browser, true);
+    await checkCornerShadows(browser);
     await checkTurnFrames(browser);
   } finally {
     await browser.close();

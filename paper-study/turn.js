@@ -117,29 +117,7 @@
       bands.push({ a, b, u, dx });
       a = b;
     }
-    // Both edges cast a soft shadow. It follows the height of the paper,
-    // without switching sides when the tip crosses the centre.
     const tip = a;
-    const ridge = crest ? bands[crest - 1].b : bands[0].a;
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(78, 47, 1380, 915, 32);
-    ctx.clip();
-    function shadow(edge, sign, extent, strength) {
-      ctx.save();
-      ctx.transform(1, 0, edge.skew, 1, edge.x, edge.y);
-      const shade = ctx.createLinearGradient(0, 0, sign * extent, 0);
-      shade.addColorStop(0, 'rgba(54,34,15,' + strength + ')');
-      shade.addColorStop(0.32, 'rgba(70,46,22,' + strength * 0.48 + ')');
-      shade.addColorStop(1, 'rgba(76,51,26,0)');
-      ctx.fillStyle = shade;
-      ctx.fillRect(0, -560, sign * extent, 1120);
-      ctx.restore();
-    }
-    shadow(tip, -direction, 18 + 116 * lift, 0.32 * lift);
-    shadow(ridge, direction, 12 + 100 * lift, 0.24 * lift);
-    ctx.restore();
-
     // Draw the two sides separately. The outer half folds over the first,
     // and hides the print on the reverse exactly at the crown of the curl.
     function face(first, last, side) {
@@ -165,7 +143,16 @@
         bottom.push([p.x + p.skew * yBottom, p.y + yBottom]);
       }
       for (const pt of bottom.reverse()) outline.lineTo(...pt);
-      // Leave the sewn edge unlit. The highlight belongs on the free edges.
+      // Cast from the same curved silhouette that clips the artwork. Drawing
+      // the second side last also shades the paper tucked under the curl.
+      ctx.save();
+      ctx.shadowColor = 'rgba(54,34,15,' + 0.42 * lift + ')';
+      ctx.shadowBlur = (10 + 68 * lift) * scale;
+      ctx.shadowOffsetY = 9 * lift * scale;
+      ctx.fillStyle = '#ebdfcb';
+      ctx.fill(outline);
+      ctx.restore();
+
       ctx.save();
       ctx.clip(outline);
       for (let i = first; i < last; i++) {
@@ -210,10 +197,6 @@
       light.addColorStop(1, 'rgba(89,61,33,' + lift * 0.16 + ')');
       ctx.fillStyle = light;
       ctx.fill(outline);
-      if (side === direction && crest < strips) {
-        // The overhanging lip shades the part of this same sheet below it.
-        shadow(tip, -direction, 55 + 35 * lift, 0.17 * lift * Math.min(1, (strips - crest) / 14));
-      }
       ctx.strokeStyle = 'rgba(255,250,227,' + lift * 0.9 + ')';
       ctx.lineWidth = 1.8;
       ctx.stroke(outline);
@@ -380,7 +363,7 @@
       lines: tints.map((color, i) => ({ color, path: paperEdge(left, right, i * 0.76) })),
     };
   });
-  function drawFlags(g, p) {
+  function drawFlags(g, p, moving) {
     const order = chapters
       .map((_, i) => i)
       .filter((i) => i && available(i))
@@ -463,6 +446,12 @@
       g.fillStyle = '#33362bec';
       g.fillText(shortLabels[id], -1, h * 0.46, flagWidth - 22);
       g.restore();
+    }
+    if (moving) {
+      // Only the flag fixed to this leaf travels with it. Its reverse is
+      // visible on the left of the following spread.
+      for (const id of order) if (p === id * chapterSize || p === id * chapterSize + 1) strip(id);
+      return;
     }
     for (const id of order) if (p !== id * chapterSize) strip(id);
     // The visible cut edges of the overlying sheets lie in front of buried tabs.
@@ -547,15 +536,24 @@
     }
     g.restore();
   }
-  function paintBase(g, p) {
+  function paintBase(g, p, moving = false) {
     g.setTransform(1, 0, 0, 1, 0, headroom);
     g.clearRect(0, -headroom, clean.width, spreadHeight);
     g.drawImage(clean, 0, 0);
+    if (moving) {
+      // Extend unprinted stock over the photographed stack. The projected
+      // outline supplies the single moving edge and its rounded corners.
+      g.drawImage(clean, 78, 78, 1380, 36, 78, 30, 1380, 36);
+      g.drawImage(clean, 78, 894, 1380, 36, 78, 943, 1380, 36);
+      for (const x of [68, 1418]) {
+        g.drawImage(clean, x === 68 ? 116 : 1370, 74, 48, 852, x, 30, 48, 949);
+      }
+    }
     if (p === 0) paintNotes(g);
     paintHeading(g, p);
-    drawFlags(g, p);
+    drawFlags(g, p, moving);
     // The ribbon rests on the inside cover, below every turning leaf.
-    if (p === 0) drawRibbon(g);
+    if (!moving && p === 0) drawRibbon(g);
   }
   // On narrow screens the cover title precedes the first note on the left.
   const noteOffset = (id) => (compact.matches && id === 1 ? 268 : 0);
@@ -791,11 +789,26 @@
       canvas.height = spreadHeight * scale;
     }
     ctx.setTransform(scale, 0, 0, scale, 0, headroom * scale);
+    // Reuse a single background for the two stationary stacks, even when
+    // several leaves are in flight during a chapter jump.
+    const background = sheet();
+    const flat = background.getContext('2d');
+    const resting = new Map();
+    function stack(index, x, width) {
+      if (resting.get(x) === index) return;
+      flat.save();
+      flat.beginPath();
+      flat.rect(x, 0, width, spreadHeight);
+      flat.clip();
+      paintBase(flat, stops[index]);
+      flat.restore();
+      resting.set(x, index);
+    }
     const surfaces = new Map();
     function spread(index) {
       if (!surfaces.has(index)) {
         const surface = sheet();
-        paintBase(surface.getContext('2d'), stops[index]);
+        paintBase(surface.getContext('2d'), stops[index], true);
         surfaces.set(index, surface);
       }
       return surfaces.get(index);
@@ -803,20 +816,10 @@
     return (leaves) => {
       const first = leaves[0].index,
         last = leaves[leaves.length - 1].index;
+      stack(first, 0, spine);
+      stack(last + 1, spine, clean.width - spine);
       ctx.clearRect(0, -headroom, clean.width, spreadHeight);
-      ctx.drawImage(spread(first), 0, 0, spine, spreadHeight, 0, -headroom, spine, spreadHeight);
-      const width = clean.width - spine;
-      ctx.drawImage(
-        spread(last + 1),
-        spine,
-        0,
-        width,
-        spreadHeight,
-        spine,
-        -headroom,
-        width,
-        spreadHeight,
-      );
+      ctx.drawImage(background, 0, -headroom);
       // Paint from the two resting stacks toward the highest point of the arc.
       leaves.sort((a, b) => Math.abs(b.t - 0.5) - Math.abs(a.t - 0.5));
       for (const leaf of leaves) {
