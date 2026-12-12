@@ -59,98 +59,169 @@
   const strips = 90;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function leafBend(t) {
+  // Measure each leaf outwards from the binding. Reversing a turn mirrors
+  // this local frame, so the free edge always rises before the spine.
+  function leafBend(t, direction) {
     const lift = Math.sin(Math.PI * t);
+    const width = direction === 1 ? rightWidth : leftWidth;
+    // Round off the peak curvature and keep both tangents above the desk.
+    const arc = 5.9 * (Math.hypot(0.5, 0.06) - Math.hypot(t - 0.5, 0.06));
     return {
       lift,
-      width: rightWidth + (leftWidth - rightWidth) * t,
-      base: Math.PI * t - 0.63 * lift,
-      arc: 1.54 * lift,
+      width: width + (rightWidth + leftWidth - 2 * width) * t,
+      base: Math.PI * t - arc / 2,
+      arc,
     };
   }
-  function drawLeaf(t, leafPage, before, after, rise = 0) {
-    const bend = leafBend(t);
-    const { lift } = bend;
 
+  function drawLeaf({ t, rise = 0, grip = 0.76 }, direction, leafPage, before, after) {
+    const { width, lift, base, arc } = leafBend(t, direction);
     const scale = canvas.width / clean.width;
-    const step = bend.width / strips;
-    let x = spine;
-    let z = 0;
+    const step = width / strips;
+    const tabId = leafPage / chapterSize;
+    const tab =
+      tabId > 0 && Number.isInteger(tabId) && available(tabId)
+        ? flagPosition(tabId, leafPage)
+        : null;
+    const corner = (grip - 0.5) * 2;
+    const tilt = -(0.25 * corner - rise * 0.0006) * lift * lift;
     const bands = [];
-    let minX = spine,
-      maxX = spine;
+    let x = 0,
+      z = 0,
+      projectedLength = 0;
+    // Project a cylindrical cross-section. The tilt grows towards the outer
+    // corner, leaving the sewn edge stationary even on a diagonal pull.
+    function point(u) {
+      // A fold projects to zero width at its crest. Accumulate tilt by
+      // projected length so a pulled corner cannot cross that crest.
+      const skew = (direction * tilt * projectedLength) / width;
+      const stretch = 1 + z * 0.000135;
+      return {
+        x: spine + direction * x - skew * (grip - 0.5) * 915,
+        skew,
+        y: 502 + (rise * 0.54 - 24 * corner) * lift * u - z * 0.024,
+        stretch,
+      };
+    }
+    let a = point(0);
+    let crest = 0;
     for (let i = 0; i < strips; i++) {
       const u = (i + 0.5) / strips;
-      // Increasing rotation toward the free edge bows the sheet around the binding.
-      const angle = bend.base + u * bend.arc;
+      const angle = base + arc * u;
       const dx = step * Math.cos(angle);
-      z += step * Math.sin(angle);
-      bands.push({ x, dx, z, u });
+      projectedLength += Math.abs(dx);
       x += dx;
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
+      z += step * Math.sin(angle);
+      const b = point((i + 1) / strips);
+      if (dx > 0) crest = i + 1;
+      bands.push({ a, b, u, dx });
+      a = b;
     }
-    const shadowWidth = (x < spine ? -1 : 1) * (24 + 135 * lift);
-    const shadow = ctx.createLinearGradient(x, 0, x + shadowWidth, 0);
-    shadow.addColorStop(0, 'rgba(60, 44, 25,' + 0.25 * lift + ')');
-    shadow.addColorStop(1, 'transparent');
-    ctx.fillStyle = shadow;
-    ctx.fillRect(x, 58, shadowWidth, 903);
+    // Both edges cast a soft shadow. It follows the height of the paper,
+    // without switching sides when the tip crosses the centre.
+    const tip = a;
+    const ridge = crest ? bands[crest - 1].b : bands[0].a;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(78, 47, 1380, 915, 32);
+    ctx.clip();
+    function shadow(edge, sign, extent, strength) {
+      ctx.save();
+      ctx.transform(1, 0, edge.skew, 1, edge.x, edge.y);
+      const shade = ctx.createLinearGradient(0, 0, sign * extent, 0);
+      shade.addColorStop(0, 'rgba(54,34,15,' + strength + ')');
+      shade.addColorStop(0.32, 'rgba(70,46,22,' + strength * 0.48 + ')');
+      shade.addColorStop(1, 'rgba(76,51,26,0)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, -560, sign * extent, 1120);
+      ctx.restore();
+    }
+    shadow(tip, -direction, 18 + 116 * lift, 0.32 * lift);
+    shadow(ridge, direction, 12 + 100 * lift, 0.24 * lift);
+    ctx.restore();
 
-    const outline = new Path2D();
-    outline.moveTo(spine, 52);
-    for (const band of bands) {
-      const { x, dx, z, u } = band;
-      const front = dx >= 0;
-      const width = front ? rightWidth : leftWidth;
-      const sx = front ? spine + u * width : spine - u * width;
-      // Match the rounded fore-edge and shallow curve at the top of the binding.
-      const radius = 34;
-      const edge = Math.max(0, radius - (1 - u) * width);
-      const rounding = radius - Math.sqrt(radius * radius - edge * edge);
-      let top = 45 + 7 * Math.exp(-u * 30) + rounding;
-      // Only a flag attached to this particular leaf extends its turning silhouette.
-      const flagId = leafPage / chapterSize;
-      if (Number.isInteger(flagId) && flagId > 0 && available(flagId)) {
-        const { x, y, angle } = flagPosition(flagId, leafPage);
-        const fx = front ? x : 2 * spine - x;
-        if (Math.abs(sx - fx) < flagWidth / 2)
-          top = Math.min(top, y + (sx - fx) * Math.tan(front ? angle : -angle));
+    // Draw the two sides separately. The outer half folds over the first,
+    // and hides the print on the reverse exactly at the crown of the curl.
+    function face(first, last, side) {
+      if (first === last) return;
+      const source = side === 1 ? before : after;
+      const distance = side === 1 ? rightWidth : leftWidth;
+      const outline = new Path2D();
+      const bottom = [];
+      for (let i = first; i <= last; i++) {
+        const p = i === strips ? tip : bands[i].a;
+        const u = i / strips;
+        const sx = spine + side * distance * u;
+        const round = 34 - Math.sqrt(34 ** 2 - Math.max(0, 34 - distance * (1 - u)) ** 2);
+        let top = lip(sx) + round;
+        const foot = 968 - 8 * u - round;
+        if (tab) {
+          const delta = sx - (side === 1 ? tab.x : 2 * spine - tab.x);
+          if (Math.abs(delta) < flagWidth / 2) top = tab.y + delta * Math.tan(side * tab.angle);
+        }
+        const yTop = (top - 502) * p.stretch;
+        const yBottom = (foot - 502) * p.stretch;
+        outline.lineTo(p.x + p.skew * yTop, p.y + yTop);
+        bottom.push([p.x + p.skew * yBottom, p.y + yBottom]);
       }
-      const bottom = 968 - 8 * u - rounding;
-      const y = top - z * 0.038 + rise * lift * u;
-      const height = bottom - top + z * 0.032;
-      // Rounding adjoining boundaries together keeps each paper strip opaque
-      // without an expensive shear and texture upload for every strip.
-      const left = Math.round(Math.min(x, x + dx) * scale) / scale;
-      const bandWidth = Math.abs(Math.round((x + dx) * scale) - Math.round(x * scale)) / scale;
-      const curl = 2 * lift * u;
-      band.bottom = y + height;
-      outline.lineTo(x + dx, y + curl);
-      if (!bandWidth) continue;
-      ctx.drawImage(
-        front ? before : after,
-        sx - width / (2 * strips),
-        top + headroom,
-        width / strips,
-        bottom - top,
-        left,
-        y,
-        bandWidth,
-        height,
-      );
+      for (const pt of bottom.reverse()) outline.lineTo(...pt);
+      // Leave the sewn edge unlit. The highlight belongs on the free edges.
+      ctx.save();
+      ctx.clip(outline);
+      for (let i = first; i < last; i++) {
+        const { a, b, u, dx } = bands[i];
+        const skew = (a.skew + b.skew) / 2;
+        const cx = (a.x + b.x) / 2,
+          cy = (a.y + b.y) / 2;
+        const stretch = (a.stretch + b.stretch) / 2;
+        const sx = spine + side * distance * u;
+        // A small overlap absorbs subpixel seams between neighbouring strips.
+        const half =
+          Math.abs(dx) / 2 + Math.abs(b.skew - a.skew) * (510 + 458 * Math.abs(corner)) + 1 / scale;
+        const textureWidth = distance / strips + 2 * (half - Math.abs(dx) / 2);
+        ctx.setTransform(
+          scale,
+          0,
+          skew * scale,
+          stretch * scale,
+          cx * scale,
+          (cy + headroom) * scale,
+        );
+        ctx.drawImage(
+          source,
+          sx - textureWidth / 2,
+          0,
+          textureWidth,
+          spreadHeight,
+          -half,
+          -502 - headroom,
+          2 * half,
+          spreadHeight,
+        );
+      }
+      ctx.setTransform(scale, 0, 0, scale, 0, headroom * scale);
+      const start = bands[first].a;
+      const end = bands[last - 1].b;
+      const light = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+      light.addColorStop(0, 'rgba(86,59,32,' + lift * (first === 0 ? 0.12 : 0.24) + ')');
+      light.addColorStop(0.25, 'rgba(125,93,57,' + lift * 0.05 + ')');
+      light.addColorStop(0.64, 'rgba(255,248,217,' + lift * 0.29 + ')');
+      light.addColorStop(0.91, 'rgba(255,253,241,' + lift * 0.18 + ')');
+      light.addColorStop(1, 'rgba(89,61,33,' + lift * 0.16 + ')');
+      ctx.fillStyle = light;
+      ctx.fill(outline);
+      if (side === direction && crest < strips) {
+        // The overhanging lip shades the part of this same sheet below it.
+        shadow(tip, -direction, 55 + 35 * lift, 0.17 * lift * Math.min(1, (strips - crest) / 14));
+      }
+      ctx.strokeStyle = 'rgba(255,250,227,' + lift * 0.9 + ')';
+      ctx.lineWidth = 1.8;
+      ctx.stroke(outline);
+      ctx.restore();
     }
-    for (const band of bands.reverse()) outline.lineTo(band.x, band.bottom);
-    outline.closePath();
-    const shade = ctx.createLinearGradient(minX, 0, maxX, 0);
-    shade.addColorStop(0, `rgba(74,49,29,${0.2 * lift})`);
-    shade.addColorStop(0.42, `rgba(97,64,35,${0.085 * lift})`);
-    shade.addColorStop(0.86, `rgba(255,248,219,${0.19 * lift})`);
-    shade.addColorStop(1, `rgba(110,84,61,${0.18 * lift})`);
-    ctx.fillStyle = shade;
-    ctx.fill(outline, 'nonzero');
+    face(0, crest, direction);
+    face(crest, strips, -direction);
   }
-
   const chapters = [
     ['首頁', '#dfc5a1'],
     ['新手起步', '#e4cd7e'],
@@ -623,23 +694,30 @@
           book.offsetLeft + book.clientWidth / 2,
         );
   }
-  function go(dest, riffle = false) {
+  function ease(phase) {
+    return (1 - Math.cos(Math.PI * phase)) / 2;
+  }
+  function go(dest, riffle = false, grip = 0.76) {
     release(true);
     if (dest < 0 || dest > last || !available(chapterOf(dest))) return;
     if (route) {
       if (route.dest === dest) return;
+      if (route.previous === dest) {
+        route.reverse();
+        return;
+      }
       endRoute();
     }
 
-    if (compact.matches) {
-      viewport.scrollTo({
-        left: readingOffset(dest),
-        behavior: reduced.matches ? 'instant' : 'smooth',
-      });
+    const fromScroll = viewport.scrollLeft;
+    const toScroll = compact.matches ? readingOffset(dest) : 0;
+    if (dest === page) {
+      viewport.scrollLeft = toScroll;
+      return;
     }
-    if (dest === page) return;
     peel = null;
     if (reduced.matches) {
+      viewport.scrollLeft = toScroll;
       page = dest;
       rest();
       sync();
@@ -658,18 +736,35 @@
     stops.push(high);
     const forward = dest > page;
     const count = stops.length - 1;
-    const leafTime = count === 1 ? 410 : 268;
+    const leafTime = count === 1 ? 435 : 284;
     const interval = 85;
     const total = leafTime + interval * (count - 1);
     route = { dest, frame: 0 };
     sync();
-    const render = prepareTurn(stops, book.clientWidth < 800 ? 0.5 : 0.75);
-    const start = performance.now();
+    const render = prepareTurn(
+      stops,
+      count === 1 ? 1 : book.clientWidth < 800 ? 0.5 : 0.75,
+      forward ? 1 : -1,
+    );
+    // Retrace a turn from the visible pose when the reader changes direction.
+    let previousTime = performance.now(),
+      elapsed = 0,
+      rate = 1;
+    route.previous = page;
+    route.reverse = () => {
+      rate *= -1;
+      [route.previous, route.dest] = [route.dest, route.previous];
+    };
     function tick(now) {
-      const elapsed = Math.max(0, now - start);
-      if (elapsed >= total) {
+      elapsed += rate * Math.max(0, now - previousTime);
+      previousTime = Math.max(now, previousTime);
+      if (elapsed >= total || (rate < 0 && elapsed <= 0)) {
+        viewport.scrollLeft = rate < 0 ? fromScroll : toScroll;
         endRoute();
         return;
+      }
+      if (fromScroll !== toScroll) {
+        viewport.scrollLeft = fromScroll + (toScroll - fromScroll) * ease(elapsed / total);
       }
       // Run a continuous fan of leaves. The two stationary halves border the
       // moving stack, so a flag cannot appear on both sides of the binding.
@@ -679,16 +774,17 @@
       const leaves = [];
       for (let index = first; index <= last; index++) {
         const phase = (time - index * interval) / leafTime;
-        const t = phase * phase * (3 - 2 * phase);
-        leaves.push({ index, t });
+        const elapsedPhase = forward ? phase : 1 - phase;
+        const t = dragAngle(ease(elapsedPhase), 1, forward ? 1 : -1);
+        leaves.push({ index, t, grip });
       }
       render(leaves);
       route.frame = requestAnimationFrame(tick);
     }
-    tick(start);
+    tick(previousTime);
   }
   // Clicks, chapter jumps and direct manipulation share the sheet textures.
-  function prepareTurn(stops, scale) {
+  function prepareTurn(stops, scale, direction) {
     // Keep the full-resolution image in place until the first drag frame.
     if (scale !== 1) {
       canvas.width = clean.width * scale;
@@ -723,8 +819,9 @@
       );
       // Paint from the two resting stacks toward the highest point of the arc.
       leaves.sort((a, b) => Math.abs(b.t - 0.5) - Math.abs(a.t - 0.5));
-      for (const { index, t, rise } of leaves) {
-        drawLeaf(t, stops[index], spread(index), spread(index + 1), rise);
+      for (const leaf of leaves) {
+        const { index } = leaf;
+        drawLeaf(leaf, direction, stops[index], spread(index), spread(index + 1));
       }
     };
   }
@@ -821,14 +918,15 @@
   // Invert the same bend used by drawLeaf, up to the point being held. The
   // average projection of a circular arc is cos(mid-angle) * sinc(half-angle).
   // This keeps the grabbed point under the pointer even near the resting pages.
-  function dragAngle(fraction, radius) {
+  function dragAngle(fraction, radius, direction) {
     if (fraction <= 0 || fraction >= 1) return fraction;
-    const target = radius * (rightWidth - fraction * (rightWidth + leftWidth));
+    const target =
+      radius * ((direction === 1 ? rightWidth : leftWidth) - fraction * (rightWidth + leftWidth));
     let lo = 0,
       hi = 1;
     for (let i = 0; i < 14; i++) {
       const t = (lo + hi) / 2;
-      const bend = leafBend(t);
+      const bend = leafBend(t, direction);
       const half = (bend.arc * radius) / 2;
       const x = (radius * bend.width * Math.cos(bend.base + half) * Math.sin(half)) / half;
       if (x > target) lo = t;
@@ -848,10 +946,14 @@
     const commit = !cancelled && h.progress >= 0.5;
     route.dest = commit ? h.dest : page;
     const end = commit ? 1 : 0;
-    const duration = reduced.matches ? 0 : 260 * Math.sqrt(Math.abs(end - h.progress));
-    const start = performance.now();
     const fromScroll = viewport.scrollLeft;
     const toScroll = commit && compact.matches ? readingOffset(h.dest) : h.scroll;
+    const distance = Math.max(
+      Math.abs(end - h.progress),
+      (Math.abs(fromScroll - toScroll) / viewport.clientWidth) * 0.5,
+    );
+    const duration = reduced.matches || !distance ? 0 : 90 + 202 * Math.sqrt(distance);
+    const start = performance.now();
     function settle(now) {
       const elapsed = now - start;
       if (elapsed >= duration) {
@@ -859,7 +961,7 @@
         endRoute();
         return;
       }
-      const remaining = (1 - elapsed / duration) ** 3;
+      const remaining = 1 - ease(elapsed / duration);
       viewport.scrollLeft = toScroll + (fromScroll - toScroll) * remaining;
       h.paint(end + (h.progress - end) * remaining, h.rise * remaining);
       route.frame = requestAnimationFrame(settle);
@@ -888,10 +990,9 @@
       route = { dest: page, frame: 0 };
       book.classList.add('dragging');
       sync();
-      const render = prepareTurn([low, high], 1);
+      const render = prepareTurn([low, high], 1, h.dir);
       h.paint = (progress, rise) => {
-        const fraction = h.dir === 1 ? progress : 1 - progress;
-        render([{ index: 0, t: dragAngle(fraction, h.radius), rise }]);
+        render([{ index: 0, t: dragAngle(progress, h.radius, h.dir), rise, grip: h.grip }]);
       };
     }
     if (h.pan) viewport.scrollLeft = h.scroll - dx;
@@ -909,12 +1010,17 @@
         h.paint(h.progress, h.rise);
       });
   }
+  function gripAt(y) {
+    const rect = book.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (((y - rect.top) * 1024) / rect.height - 45) / 915));
+  }
   for (const [button, dir] of [
     [prev, -1],
     [next, 1],
   ]) {
     button.onclick = (e) => {
-      if (!e.detail || !button.dataset.moved) go(neighbor(page, dir));
+      if (!e.detail || !button.dataset.moved)
+        go(neighbor(page, dir), false, e.detail ? gripAt(e.clientY) : 0.76);
     };
     button.onpointerdown = (e) => {
       if (!e.isPrimary || e.button !== 0 || route || hold || peel) return;
@@ -935,6 +1041,7 @@
         scroll: viewport.scrollLeft,
         dest: neighbor(page, dir),
         radius,
+        grip: gripAt(e.clientY),
         span: radius * (leftWidth + rightWidth) * scale,
         scale,
       };
