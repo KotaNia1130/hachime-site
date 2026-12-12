@@ -1,6 +1,7 @@
 // A spread is indexed by its position in the open notebook.
 (async () => {
   const image = document.querySelector('.book .paper');
+  const symbol = document.querySelector('#brand img');
   const canvas = document.querySelector('canvas');
   const book = document.querySelector('.book');
   const ctx = canvas.getContext('2d');
@@ -9,6 +10,7 @@
   const titleFace = '"Field Title", serif';
   await Promise.all([
     image.decode(),
+    symbol.decode().catch(() => {}),
     document.fonts.load('40px "Notebook Hand"').catch(() => []),
     document.fonts.load('600 56px "Field Title"').catch(() => []),
   ]);
@@ -417,6 +419,50 @@
     }
     g.restore();
   }
+  function drawRibbon(g) {
+    g.save();
+    g.translate(144, 46);
+    g.rotate(-0.036);
+    const shape = new Path2D('M-41 8 Q-40 2 -35 1 L34 -1 Q40 -1 41 6 L42 142 L0 120 L-41 142 Z');
+    g.shadowColor = '#29180787';
+    g.shadowOffsetX = 4;
+    g.shadowOffsetY = 5;
+    g.shadowBlur = 6;
+    g.fillStyle = '#324531';
+    g.fill(shape);
+    g.shadowColor = 'transparent';
+    g.clip(shape);
+    const fabric = g.createLinearGradient(0, 0, 0, 145);
+    for (const [p, c] of [
+      [0, '#1d2c21'],
+      [0.034, '#708268'],
+      [0.072, '#42553c'],
+      [0.17, '#374b32'],
+      [0.58, '#45593c'],
+      [0.95, '#3f5138'],
+    ])
+      fabric.addColorStop(p, c);
+    g.fillStyle = fabric;
+    g.fillRect(-43, 0, 86, 148);
+    g.fillStyle = '#fff5bc1a';
+    for (let i = 1; i < 148; i += 2.2) g.fillRect(-44, i, 88, 1);
+    g.fillStyle = '#141f1430';
+    for (let i = -42; i < 43; i += 2.6) g.fillRect(i, 0, 1, 148);
+    g.strokeStyle = '#e5d4a694';
+    g.setLineDash([3.7, 2.6]);
+    for (const x of [-36, 36]) {
+      g.beginPath();
+      g.moveTo(x, 2);
+      g.lineTo(x, 145);
+      g.stroke();
+    }
+    if (symbol.naturalWidth) {
+      g.globalCompositeOperation = 'screen';
+      g.filter = 'invert(1) sepia(1) saturate(1.4)';
+      g.drawImage(symbol, -33, 43, 65, 44);
+    }
+    g.restore();
+  }
   function paintBase(g, p) {
     g.setTransform(1, 0, 0, 1, 0, headroom);
     g.clearRect(0, -headroom, clean.width, spreadHeight);
@@ -424,6 +470,8 @@
     if (p === 0) paintNotes(g);
     paintHeading(g, p);
     drawFlags(g, p);
+    // The ribbon rests on the inside cover, below every turning leaf.
+    if (p === 0) drawRibbon(g);
   }
   function paintNotes(g) {
     for (const n of notes) {
@@ -488,18 +536,12 @@
     resume.hidden = !canResume || bookmark === page;
     resume.textContent = '接續閱讀 · ' + chapters[chapterOf(bookmark)][0];
     beginner.hidden = !available(1);
-    const label = page
-      ? '回首頁，保留閱讀位置'
-      : canResume
-        ? resume.textContent
-        : beginner.hidden
-          ? '開啟目錄'
-          : '從新手起步開始';
+    ribbon.hidden = page !== 0 || !!route;
+    const label = canResume ? resume.textContent : beginner.hidden ? '開啟目錄' : '從新手起步開始';
     ribbon.title = label;
     ribbon.setAttribute('aria-label', '書籤，' + label);
     ribbon.onclick = () => {
-      if (page) jump(0);
-      else if (canResume) jump(bookmark);
+      if (canResume) jump(bookmark);
       else if (beginner.hidden) menu.showModal();
       else jump(chapterSize);
     };
