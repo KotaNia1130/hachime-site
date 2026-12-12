@@ -13,6 +13,7 @@
   box-sizing: border-box;
 }
 html {
+  scroll-padding-top: 82px;
   background: #886343;
   color: #382f24;
   font:
@@ -49,7 +50,7 @@ button:focus-visible {
   background: #936a46 url('oak.webp') center center / cover no-repeat;
   position: relative;
   width: 100%;
-  min-height: 100svh;
+  min-height: calc(100svh - 76px);
   display: grid;
   grid-template-columns: var(--book-width);
   justify-content: center;
@@ -83,15 +84,15 @@ nav {
   z-index: 1;
   pointer-events: none;
 }
-nav button {
+nav .flag {
   position: absolute;
   pointer-events: auto;
-  width: 7.16%;
+  width: 6.71%;
   background: transparent;
   transform: translateX(-50%);
 }
 /* Extend short tabs into the empty space above the paper for touch. */
-nav button::before {
+nav .flag::before {
   content: '';
   position: absolute;
   inset: auto 0 0;
@@ -178,7 +179,7 @@ footer {
   .desk {
     --book-width: clamp(636px, 196vw, 1120px);
     width: calc(var(--book-width) + 16px);
-    min-height: 100svh;
+    min-height: calc(100svh - 62px);
     align-content: center;
     background-position: 12% center;
     grid-template-columns: 100%;
@@ -204,4 +205,166 @@ footer {
 }
 .note:active {
   box-shadow: inset 0 -3px 8px -4px #7d6a3838;
+}
+
+@font-face {
+  font-family: Text;
+  src: url('../assets/fonts/field-text.woff') format('woff');
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 76px;
+  padding: 0 clamp(21px, 5vw, 84px);
+  background: #faf7ee;
+  color: #31412c;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 3px 10px #26180740;
+  font:
+    19px Text,
+    serif;
+}
+#brand,
+#menu,
+header div {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+#brand strong {
+  font:
+    600 29px 'Field Title',
+    serif;
+  letter-spacing: 0.08em;
+}
+#brand span {
+  font:
+    16px Georgia,
+    serif;
+  letter-spacing: 0.21em;
+}
+#brand img {
+  width: 65px;
+}
+header div {
+  gap: 32px;
+}
+#menu {
+  border-left: 1px solid #b7b8a4;
+  padding-left: 26px;
+  gap: 12px;
+}
+#menu i {
+  display: block;
+  width: 23px;
+  height: 9px;
+  border-block: 1.5px solid;
+}
+dialog {
+  max-height: 85svh;
+  background: #faf7ee;
+  border: none;
+  color: #33482e;
+  min-width: min(360px, 91vw);
+  padding: 20px 32px;
+  font:
+    22px Text,
+    serif;
+  box-shadow: 0 9px 32px #1e160748;
+}
+dialog::backdrop {
+  background: #221b1270;
+}
+dialog button {
+  display: block;
+  padding: 11px 0;
+  text-align: left;
+  width: 100%;
+  border-top: 1px solid #82693230;
+}
+dialog #close {
+  text-align: right;
+  font-size: 17px;
+  border: 0;
+}
+header button:hover,
+dialog button:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+@media (max-width: 760px) {
+  header {
+    height: 62px;
+    padding: 0 16px;
+    font-size: 16px;
+  }
+  #brand {
+    gap: 8px;
+  }
+  #brand img {
+    width: 44px;
+  }
+  #brand strong {
+    font-size: 22px;
+  }
+  #brand span {
+    font-size: 11px;
+  }
+  #menu {
+    padding-left: 0;
+    border: 0;
+    gap: 7px;
+  }
+  #start {
+    display: none;
+  }
+}
+
+nav .ribbon {
+  position: absolute;
+  pointer-events: auto;
+  top: 3.6%;
+  left: 5.85%;
+  width: 5.35%;
+  height: 14%;
+  transform: rotate(-2deg);
+  filter: drop-shadow(3px 4px 3px #301c0b70);
+}
+.ribbon span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
+  background:
+    repeating-linear-gradient(90deg, #11290d30 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(#fff5bc1a 0 1px, transparent 1px 2px),
+    linear-gradient(#17291e, #77886f 4%, #40583a 9%, #374b32 18%, #45593c 65%, #384831);
+  border-radius: 7% 7% 0 0;
+}
+.ribbon span::after {
+  content: '';
+  position: absolute;
+  inset: 4% 6% 0;
+  border-inline: 1px dashed #e7d5a583;
+}
+.ribbon img {
+  width: 80%;
+  filter: invert(1) sepia(1) saturate(1.4);
+  mix-blend-mode: screen;
+  transform: translateY(-12%);
+}
+.ribbon:hover span,
+.ribbon:focus-visible span {
+  filter: brightness(1.12);
+}
+dialog button[aria-current] {
+  color: #586e3e;
+}
+dialog [aria-current]::after {
+  content: '  ·  目前位置';
+  font-size: 0.76em;
 }

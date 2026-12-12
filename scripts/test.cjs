@@ -12,6 +12,7 @@ const suites = [
   'notebook-composition',
   'paper-interactions',
   'paper-visuals',
+  'paper-study',
 ];
 let server, child;
 function run(file, env) {

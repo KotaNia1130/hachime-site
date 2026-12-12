@@ -1,6 +1,6 @@
 // A spread is indexed by its position in the open notebook.
 (async () => {
-  const image = document.querySelector('.book img');
+  const image = document.querySelector('.book .paper');
   const canvas = document.querySelector('canvas');
   const book = document.querySelector('.book');
   const ctx = canvas.getContext('2d');
@@ -112,9 +112,9 @@
       // without an expensive shear and texture upload for every strip.
       const left = Math.round(Math.min(x, x + dx) * scale) / scale;
       const bandWidth = Math.abs(Math.round((x + dx) * scale) - Math.round(x * scale)) / scale;
-      const lip = 2 * lift * u;
+      const curl = 2 * lift * u;
       band.bottom = y + height;
-      outline.lineTo(x + dx, y + lip);
+      outline.lineTo(x + dx, y + curl);
       if (!bandWidth) continue;
       ctx.drawImage(
         front ? before : after,
@@ -197,21 +197,50 @@
   // Positions refer to the photographed page edge in the 1536 × 1024 spread.
   const compact = matchMedia('(max-width:760px)');
   const shortLabels = ['首頁', '新手', '圖鑑', '飼養', '繁殖', '用品', '八目'];
-  const flagWidth = 110;
-  const flagLength = 154;
+  const flagWidth = 103;
+  const flagLength = 139;
   function flagPosition(id, p) {
     const flipped = id > 0 && p > id * chapterSize;
-    const x = id === 0 ? 126 : 847 + (id - 1) * 98;
-    const tilt = [-0.026, 0.024, -0.013, 0.018, -0.023, 0.028, -0.016][id];
+    const x = 842 + (id - 1) * 100;
+    const tilt = [0, -0.044, 0.019, -0.028, 0.04, -0.016, 0.035][id];
     return {
       x: flipped ? 2 * spine - x : x,
-      y: id === 0 ? -11 : -32 + (id - 1) * 7,
+      y: [0, -33, -24, -21, -12, -9, -5][id],
       angle: flipped ? -tilt : tilt,
       attached: p === id * chapterSize,
     };
   }
+  const menu = document.querySelector('#contents');
+  const beginner = document.querySelector('#start');
+  const ribbon = document.querySelector('.ribbon');
+  const resume = document.querySelector('#resume');
+  const bookmarkKey = 'hachime-study-bookmark-v1';
+  let bookmark = 0;
+  try {
+    const saved = Number(localStorage.getItem(bookmarkKey));
+    if (Number.isInteger(saved) && saved >= chapterSize && saved <= last) bookmark = saved;
+  } catch {}
+  function jump(dest) {
+    if (menu.open) menu.close();
+    window.scrollTo({ top: 0 });
+    go(dest, true);
+  }
+  document.querySelector('#menu').onclick = () => menu.showModal();
+  document.querySelector('#close').onclick = () => menu.close();
+  document.querySelector('#brand').onclick = () => jump(0);
+  beginner.onclick = () => jump(chapterSize);
+  resume.onclick = () => jump(bookmark);
+  const entries = chapters.map(([title], i) => {
+    const button = document.createElement('button');
+    button.textContent = title;
+    button.onclick = () => jump(i * chapterSize);
+    menu.append(button);
+    return button;
+  });
   const tabs = chapters.map(([title], id) => {
+    if (!id) return ribbon;
     const tab = document.createElement('button');
+    tab.className = 'flag';
     tab.setAttribute('aria-label', title);
     tab.title = title;
     tab.addEventListener('click', () => go(id * chapterSize, true));
@@ -224,84 +253,167 @@
     c.height = spreadHeight;
     return c;
   }
-  function drawFlags(g, pageNumber) {
-    // Farthest sheets first. The nearest tab covers the edge of the one behind it.
+  // The canvas photograph has a curved paper edge, with another 4–7 px of linen above it.
+  function lip(x) {
+    const u = Math.abs(x - spine);
+    return (
+      (x < spine ? 41 : 42) +
+      Math.pow(u / 634, 1.65) * 4.6 +
+      9.8 * Math.exp(-u / 56) +
+      Math.pow(Math.max(0, u - 613) / 36, 2) * 4 +
+      0.35 * Math.sin(x / 39)
+    );
+  }
+  function paperEdge(from, to, offset) {
+    const shape = new Path2D();
+    shape.moveTo(from, lip(from) + offset);
+    for (let x = from + 1; x <= to; x += 1) shape.lineTo(x, lip(x) + offset);
+    return shape;
+  }
+  // The paper stack stays still across all flips, including when dragging a note.
+  const rims = [
+    [133, 734],
+    [794, 1400],
+  ].map(([left, right]) => {
+    const clip = paperEdge(left, right, 0);
+    clip.lineTo(right, 61);
+    clip.lineTo(left, 61);
+    clip.closePath();
+    const tints = [
+      '#f8eed6',
+      '#af9a79',
+      '#e5dac3',
+      '#c9bda7',
+      '#fff4d9',
+      '#b0a088',
+      '#fff2db',
+      '#ebdfcb',
+    ];
+    return {
+      clip,
+      lines: tints.map((color, i) => ({ color, path: paperEdge(left, right, i * 0.76) })),
+    };
+  });
+  function drawFlags(g, p) {
     const order = chapters
-      .map((_, id) => id)
-      .sort(
-        (a, b) => Math.abs(pageNumber - b * chapterSize) - Math.abs(pageNumber - a * chapterSize),
-      );
-    for (const id of order) {
-      const { x, y, angle, attached } = flagPosition(id, pageNumber);
-      if (!available(id)) continue;
+      .map((_, i) => i)
+      .filter((i) => i && available(i))
+      .sort((a, b) => Math.abs(p - b * chapterSize) - Math.abs(p - a * chapterSize));
+    function strip(id) {
+      const { x, y, angle, attached } = flagPosition(id, p);
+
+      const h = lip(x) - y,
+        w = flagWidth / 2,
+        len = attached ? flagLength : h + 19;
+      const bend = [0, -2.3, 1.8, -1.7, 1, -1.5, 1.9][id];
       g.save();
-      g.translate(x, y);
       if (!attached) {
-        g.beginPath();
-        g.rect(-flagWidth, -6, flagWidth * 2, 50 - y);
-        g.clip();
+        const from = x - 76,
+          to = x + 76;
+        const mask = paperEdge(from, to, -0.3);
+        mask.lineTo(to, -headroom);
+        mask.lineTo(from, -headroom);
+        mask.closePath();
+        g.clip(mask);
       }
+      g.translate(x, y);
       g.rotate(angle);
-      const width = flagWidth,
-        length = attached ? flagLength : 44 - y;
-      // One translucent strip crosses the edge. The unsupported tip casts a
-      // shadow; the adhesive length lets the original paper grain show through.
-      const freeEnd = 45 - y;
-      g.fillStyle = 'rgba(63,48,28,.16)';
-      g.shadowColor = '#33241261';
-      g.shadowBlur = 5;
-      g.shadowOffsetX = 3;
-      g.shadowOffsetY = 2;
-      g.fillRect(-width / 2, 1, width, length - 1);
+      const tab = new Path2D();
+      tab.moveTo(-w, 2);
+      tab.quadraticCurveTo(-w, 0, -w + 2, 0);
+      tab.quadraticCurveTo(0, bend, w - 1, -0.6);
+      tab.lineTo(w, 1);
+      tab.bezierCurveTo(w - 1, h * 0.47, w + 1, h * 0.66, w - 0.9, len - 1.5);
+      tab.lineTo(-w + 1, len);
+      tab.closePath();
+      g.shadowColor = '#24180e80';
+      g.shadowBlur = attached ? 5 : 7;
+      g.shadowOffsetX = 2;
+      g.shadowOffsetY = attached ? 2 : 4;
+      g.strokeStyle = '#503e2644';
+      g.lineWidth = 1;
+      g.stroke(tab);
       g.shadowColor = 'transparent';
-      g.beginPath();
-      g.moveTo(-width / 2, 1);
-      g.lineTo(width / 2, -0.5);
-      g.lineTo(width / 2 - 0.6, length);
-      g.lineTo(-width / 2 + 0.6, length - 1);
-      g.closePath();
-      g.clip();
-      const translucent = g.createLinearGradient(0, freeEnd - 1, 0, freeEnd + 7);
-      const tint = chapters[id][1];
-      translucent.addColorStop(0, tint + 'fa');
-      translucent.addColorStop(0.35, tint + 'df');
-      translucent.addColorStop(1, tint + 'a9');
-      g.fillStyle = translucent;
-      g.fillRect(-width / 2, -2, width, length + 4);
-      g.globalAlpha = 0.22;
+      g.clip(tab);
+      g.fillStyle = chapters[id][1];
+      // A single opaque layer hides the cut edge of the book all the way
+      // across the active flag. Its printed grain continues down the face.
+      g.fillRect(-w - 2, -3, flagWidth + 4, len + 6);
       g.globalCompositeOperation = 'multiply';
-      g.drawImage(image, 250 + id * 12, 720, width, length, -width / 2, 0, width, length);
-      g.globalAlpha = 1;
+      g.globalAlpha = 0.56;
+      g.drawImage(image, 250 + id * 27, 725, flagWidth, len, -w, -2, flagWidth, len + 3);
       g.globalCompositeOperation = 'source-over';
-      g.fillStyle = '#fff9';
-      g.fillRect(-width / 2, 0, 1, length);
-      g.fillStyle = '#51472f22';
-      g.fillRect(width / 2 - 1, 0, 1, length);
+      g.globalAlpha = 1;
+      const curl = g.createLinearGradient(-w, 0, w, 6);
+      for (const [a, c] of [
+        [0, '#6441112e'],
+        [0.025, '#fffddd27'],
+        [0.18, '#f6f5b905'],
+        [0.69, '#fff5b22e'],
+        [0.94, '#80674415'],
+        [1, '#5c341825'],
+      ])
+        curl.addColorStop(a, c);
+      g.fillStyle = curl;
+      g.fillRect(-w - 1, -2, flagWidth + 2, len + 5);
+      const shade = g.createLinearGradient(0, 0, 0, len);
+      shade.addColorStop(0, '#fffde869');
+      shade.addColorStop(0.045, '#fffbe71c');
+      shade.addColorStop((h * 0.48) / len, '#ffffeb02');
+      if (attached) {
+        shade.addColorStop(0.55, '#fffbdb11');
+        shade.addColorStop(0.86, '#fffcdd29');
+      } else {
+        // Only buried tabs catch the shadow from the stack above them.
+        shade.addColorStop((h - 5) / len, '#4b301311');
+        shade.addColorStop(h / len, '#40280c96');
+      }
+      shade.addColorStop(1, '#5b3f1c0c');
+      g.fillStyle = shade;
+      g.fillRect(-w - 2, -3, flagWidth + 4, len + 5);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '40px ' + handwriting;
-      g.fillStyle = '#31352b';
-      g.fillText(shortLabels[id], 0, freeEnd / 2 + 1, width - 23);
-      if (attached) {
-        // A narrow unprinted adhesive tail lets the page grain show through.
-        g.fillStyle = '#ffffff55';
-        g.fillRect(-width / 2, freeEnd, width, 2);
+      g.font = '39px ' + handwriting;
+      g.fillStyle = '#33362bec';
+      g.fillText(shortLabels[id], -1, h * 0.46, flagWidth - 22);
+      g.restore();
+    }
+    for (const id of order) if (p !== id * chapterSize) strip(id);
+    // The visible cut edges of the overlying sheets lie in front of buried tabs.
+    for (const { clip, lines } of rims) {
+      g.save();
+      g.clip(clip);
+      g.lineWidth = 1.15;
+      for (const { color, path } of lines) {
+        g.strokeStyle = color;
+        g.stroke(path);
       }
       g.restore();
     }
+    for (const id of order) if (p === id * chapterSize) strip(id);
   }
   function paintHeading(g, p) {
     const id = chapterOf(p);
-    const opener = p % chapterSize === 0;
     g.save();
-    // Keep the title below the yellow note when only the left page fits.
-    if (p === 0 && compact.matches) g.translate(-680, 440);
-    g.fillStyle = '#344131';
-    g.font = '600 ' + (opener ? 56 : 33) + 'px ' + titleFace;
-    g.fillText(id === 0 ? '八目' : chapters[id][0], 904, opener ? 273 : 189);
-    if (p === 0) {
-      g.font = '44px ' + handwriting;
-      g.fillText('跳蛛觀察手帖', 905, 340);
+    g.fillStyle = '#31432b';
+    if (!p) {
+      g.translate(compact.matches ? 409 : 1111, compact.matches ? 740 : 313);
+      g.textAlign = 'center';
+      g.globalCompositeOperation = 'multiply';
+      g.font = '20px Georgia,serif';
+      g.letterSpacing = '5px';
+      g.fillStyle = '#716745';
+      g.fillText('FIELD NOTES', 2, -72);
+      g.letterSpacing = '0px';
+      g.fillStyle = '#34432e';
+      g.font = '600 74px ' + titleFace;
+      g.fillText('跳蛛觀察', 0, 29);
+      g.font = '51px ' + handwriting;
+      g.fillText('飼養筆記', 0, 116);
+    } else {
+      const opener = p % chapterSize === 0;
+      g.font = '600 ' + (opener ? 56 : 33) + 'px ' + titleFace;
+      g.fillText(id === 0 ? '八目' : chapters[id][0], 904, opener ? 273 : 189);
     }
     g.restore();
   }
@@ -366,12 +478,41 @@
     const id = chapterOf(page);
     book.dataset.page = String(page);
     book.classList.toggle('turning', !!route);
+    if (!route && id && bookmark !== page) {
+      bookmark = page;
+      try {
+        localStorage.setItem(bookmarkKey, String(page));
+      } catch {}
+    }
+    const canResume = bookmark && available(chapterOf(bookmark));
+    resume.hidden = !canResume || bookmark === page;
+    resume.textContent = '接續閱讀 · ' + chapters[chapterOf(bookmark)][0];
+    beginner.hidden = !available(1);
+    const label = page
+      ? '回首頁，保留閱讀位置'
+      : canResume
+        ? resume.textContent
+        : beginner.hidden
+          ? '開啟目錄'
+          : '從新手起步開始';
+    ribbon.title = label;
+    ribbon.setAttribute('aria-label', '書籤，' + label);
+    ribbon.onclick = () => {
+      if (page) jump(0);
+      else if (canResume) jump(bookmark);
+      else if (beginner.hidden) menu.showModal();
+      else jump(chapterSize);
+    };
     tabs.forEach((tab, i) => {
+      entries[i].hidden = !available(i);
+      if (i === id) entries[i].setAttribute('aria-current', 'page');
+      else entries[i].removeAttribute('aria-current');
+      if (!i) return;
       const { x, y, attached } = flagPosition(i, page);
       tab.style.zIndex = String(last + 1 - Math.abs(page - i * chapterSize));
       tab.style.left = (x / 1536) * 100 + '%';
       tab.style.top = (y / 1024) * 100 + '%';
-      tab.style.height = ((attached ? flagLength : 45 - y) / 1024) * 100 + '%';
+      tab.style.height = ((attached ? flagLength : lip(x) - y) / 1024) * 100 + '%';
       tab.hidden = !available(i);
       if (i === id) tab.setAttribute('aria-current', 'page');
       else tab.removeAttribute('aria-current');
@@ -413,10 +554,9 @@
       if (route.dest === dest) return;
       endRoute();
     }
-    if (dest === page) return;
-    peel = null;
+
     // On a narrow screen a jump can otherwise land entirely out of view.
-    if (compact.matches && dest % chapterSize === 0) {
+    if (compact.matches && (riffle || dest % chapterSize === 0)) {
       const left =
         dest === 0
           ? 0
@@ -426,6 +566,8 @@
             );
       viewport.scrollTo({ left, behavior: reduced.matches ? 'instant' : 'smooth' });
     }
+    if (dest === page) return;
+    peel = null;
     if (reduced.matches) {
       page = dest;
       rest();
@@ -596,7 +738,7 @@
       rest();
     };
   }
-  back.onclick = () => go(0);
+  back.onclick = () => jump(0);
   for (const [button, direction] of [
     [prev, -1],
     [next, 1],
@@ -628,7 +770,7 @@
     };
   }
   document.addEventListener('keydown', (e) => {
-    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    if (menu.open || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       go(neighbor(route?.dest ?? page, e.key === 'ArrowRight' ? 1 : -1));

@@ -3,15 +3,34 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>八目｜互動筆記本</title>
-    <link rel="stylesheet" href="desk.css?v=0dac7e56" />
+    <title>八目 HACHIME｜跳蛛觀察與飼養筆記</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/hachime-symbol-v2.svg" />
+    <link rel="stylesheet" href="desk.css?v=f7e82989" />
   </head>
   <body>
+    <header>
+      <button id="brand" aria-label="八目 HACHIME，回首頁">
+        <img src="../assets/hachime-symbol-v2.svg" alt="" width="65" />
+        <strong>八目</strong><span>HACHIME</span>
+      </button>
+      <div>
+        <button id="start">第一次養跳蛛</button>
+        <button id="menu" aria-haspopup="dialog" aria-controls="contents">目錄<i></i></button>
+      </div>
+    </header>
+    <dialog id="contents" aria-label="手帖目錄">
+      <button id="close" autofocus>關閉 ×</button>
+      <button id="resume" hidden></button>
+    </dialog>
     <main>
       <div class="viewport" role="region" aria-label="筆記桌面">
         <div class="desk">
           <div class="book">
-            <nav aria-label="章節紙籤"></nav>
+            <nav aria-label="書籤與章節紙籤">
+              <button class="ribbon" aria-label="書籤">
+                <span><img src="../assets/hachime-symbol-v2.svg" alt="" /></span>
+              </button>
+            </nav>
             <div class="surface">
               <img
                 class="paper"
@@ -34,7 +53,7 @@
                   data-chapter="2"
                   aria-label="綠色便條，跳蛛圖鑑。從右下角拖開或按 Delete 暫時撕下"
                 ></button>
-                <button class="back-tab" aria-label="回到貼便條的首頁" hidden>回目錄</button>
+                <button class="back-tab" aria-label="回到貼便條的首頁" hidden>回首頁</button>
               </div>
             </div>
           </div>
@@ -44,6 +63,6 @@
         </div>
       </div>
     </main>
-    <script src="turn.js?v=e724f6ee"></script>
+    <script src="turn.js?v=e5b32ba7"></script>
   </body>
 </html>
