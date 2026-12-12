@@ -164,7 +164,6 @@
       angle: -0.01,
     },
   ];
-  const ink = createInkLayer();
   const nav = document.querySelector('nav');
   const viewport = document.querySelector('.viewport');
   const prev = document.querySelector('.previous'),
@@ -173,13 +172,9 @@
     hint = document.querySelector('#hint');
   const undo = document.querySelector('#undo');
   const noteButtons = [...document.querySelectorAll('.note')];
-  const tools = [...document.querySelectorAll('[data-tool]')];
   let page = 0,
-    tool = '',
     route = null,
-    peel = null,
-    drawing = null,
-    wet = null;
+    peel = null;
   let hiddenUntil = {};
   try {
     hiddenUntil = JSON.parse(localStorage.getItem('hachime-study-hidden-v1')) || {};
@@ -224,7 +219,6 @@
     c.height = 1024;
     return c;
   }
-  const resting = sheet();
   function drawFlags(g, pageNumber) {
     flags.forEach((_, id) => {
       const { x, y, angle, attached } = flagPosition(id, pageNumber);
@@ -327,48 +321,8 @@
       g.restore();
     }
   }
-  function snapshot(surface, p) {
-    const g = surface.getContext('2d', { willReadFrequently: true });
-    paintBase(g, p);
-    ink.replay(p);
-    g.save();
-    clipPages(g);
-    g.drawImage(ink.layer, 0, 0);
-    g.restore();
-  }
-  function clipPages(g) {
-    g.beginPath();
-    g.roundRect(79, 51, 1377, 912, 28);
-    g.clip();
-  }
-  function display() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(resting, 0, 0);
-    ctx.save();
-    clipPages(ctx);
-    ctx.drawImage(ink.layer, 0, 0);
-    if (wet && wet.page === page) {
-      const t = (performance.now() - wet.start) / 1450;
-      if (t < 1) {
-        ctx.translate(wet.x, wet.y);
-        ctx.scale(1, 0.82);
-        const radius = wet.radius * (0.64 + 0.36 * Math.min(1, t * 3));
-        const stain = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
-        stain.addColorStop(0, '#839caa24');
-        stain.addColorStop(0.83, '#a9bec235');
-        stain.addColorStop(0.94, '#6f8b922b');
-        stain.addColorStop(1, 'transparent');
-        ctx.globalAlpha = Math.min(1, (1 - t) * 2);
-        ctx.fillStyle = stain;
-        ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-      }
-    }
-    ctx.restore();
-  }
   function rest() {
-    paintBase(resting.getContext('2d'), page);
-    ink.replay(page);
-    display();
+    paintBase(ctx, page);
   }
   function neighbor(from, direction) {
     for (let p = from + direction; p >= 0 && p <= last; p += direction)
@@ -376,11 +330,9 @@
     return from;
   }
   function sync() {
-    hideHand();
     const id = chapterOf(page);
     book.dataset.page = String(page);
     book.classList.toggle('turning', !!route);
-    book.classList.toggle('drawing', !!tool && !route);
     tabs.forEach((tab, i) => {
       const { x, y, attached } = flagPosition(i, page);
       tab.style.left = (x / 1536) * 100 + '%';
@@ -395,22 +347,13 @@
     for (const btn of noteButtons) btn.hidden = page !== 0 || !available(+btn.dataset.chapter);
     back.hidden = page === 0;
     back.style.setProperty('--stock', chapters[id][1]);
-    for (const b of tools) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
     const missing = Object.keys(hiddenUntil).some((i) => !available(i));
     undo.hidden = !missing;
-    hint.textContent =
-      tool === 'pen'
-        ? '在紙上寫字或畫畫，再點鋼筆就放回。'
-        : tool === 'eraser'
-          ? '在筆跡上擦拭，再點橡皮擦就放回。'
-          : tool === 'water'
-            ? '點紙面決定水灑在哪裡。'
-            : missing
-              ? '撕下的章節會在 30 秒後貼回。'
-              : page === 0
-                ? (matchMedia('(max-width:760px)').matches ? '左右滑動看桌面。' : '') +
-                  '點便條翻到章節，從便條右下角拖開可以撕下。'
-                : chapters[id][0] + '　·　點頁邊翻頁，點紙籤跳章節。';
+    hint.textContent = missing
+      ? '撕下的章節會在 30 秒後貼回。'
+      : page === 0
+        ? (compact.matches ? '左右滑動看跨頁。' : '') + '點便條進入章節，拖動右下角可撕下。'
+        : chapters[id][0] + '　·　點頁邊翻頁，點紙籤跳章節。';
     image.alt =
       page === 0
         ? '筆記本目錄。' +
@@ -437,13 +380,7 @@
       endRoute();
     }
     if (dest === page) return;
-    if (drawing) {
-      drawing = null;
-      ink.save();
-    }
     peel = null;
-    wet = null;
-    tool = '';
     // On a narrow screen a jump can otherwise land entirely out of view.
     if (compact.matches && dest % chapterSize === 0) {
       const left = dest === 0 ? 0 : viewport.scrollWidth - viewport.clientWidth;
@@ -483,7 +420,7 @@
     function spread(index) {
       if (!surfaces.has(index)) {
         const surface = sheet();
-        snapshot(surface, stops[index]);
+        paintBase(surface.getContext('2d'), stops[index]);
         surfaces.set(index, surface);
       }
       return surfaces.get(index);
@@ -590,8 +527,7 @@
       if (distance < 9 && !peel) return;
       skip = true;
       peel = { id, dx, dy, distance };
-      paintBase(resting.getContext('2d'), page);
-      display();
+      rest();
     };
     btn.onpointerup = () => {
       if (!origin) return;
@@ -640,221 +576,8 @@
         go(neighbor(page, dx < 0 ? 1 : -1));
     };
   }
-  // Project the picked-up object at its contact point on the sheet.
-  const hand = document.createElement('div');
-  hand.id = 'hand';
-  hand.hidden = true;
-  hand.setAttribute('aria-hidden', 'true');
-  const heldImage = document.createElement('img');
-  hand.append(heldImage);
-  document.body.append(hand);
-  function hideHand() {
-    hand.hidden = true;
-    book.classList.remove('using-hand');
-    for (const b of tools) b.classList.remove('in-hand');
-  }
-  function followHand(e) {
-    if (tool !== 'pen' && tool !== 'eraser') return;
-    if (hand.dataset.kind !== tool) {
-      hand.dataset.kind = tool;
-      heldImage.src =
-        tool === 'pen' ? document.querySelector('#nib').src : tools[1].querySelector('img').src;
-    }
-    hand.hidden = false;
-    book.classList.add('using-hand');
-    tools[tool === 'pen' ? 0 : 1].classList.add('in-hand');
-    hand.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)';
-  }
-  canvas.addEventListener('pointerleave', hideHand);
-  canvas.addEventListener('pointerup', (e) => {
-    if (e.pointerType !== 'mouse') hideHand();
-  });
-  canvas.addEventListener('pointercancel', hideHand);
-  function finishDrawing() {
-    if (drawing) {
-      ink.save();
-      drawing = null;
-    }
-  }
-  function selectTool(value) {
-    finishDrawing();
-    if (route) endRoute();
-    tool = value;
-    peel = null;
-    sync();
-  }
-  for (const button of tools)
-    button.onclick = () => selectTool(tool === button.dataset.tool ? '' : button.dataset.tool);
-  function spill(x, y) {
-    const op = { kind: 'water', x, y, radius: 150 };
-    ink.add(page, op);
-    ink.spreadWater(op);
-    ink.save();
-    wet = { ...op, page, start: performance.now() };
-    if (!reduced.matches) {
-      const deskCup = tools[2],
-        home = deskCup.getBoundingClientRect(),
-        bookRect = canvas.getBoundingClientRect();
-      const dx = bookRect.x + (x * bookRect.width) / 1536 - home.x - home.width / 2;
-      const dy = bookRect.y + (y * bookRect.height) / 1024 - home.y - home.height / 2;
-      const at = 'translate(' + dx + 'px,' + dy + 'px)';
-      const frames = [
-        { transform: at + ' rotate(-20deg)' },
-        { transform: at + ' rotate(-40deg)', offset: 0.36 },
-        { transform: 'none' },
-      ];
-      if (!wasDragged) frames.unshift({ transform: 'none' });
-      deskCup.animate(frames, { duration: wasDragged ? 420 : 540, easing: 'ease-out' });
-    }
-    const drop = wet;
-    function dry() {
-      if (wet !== drop || route) return;
-      display();
-      if (performance.now() - drop.start < 1450) requestAnimationFrame(dry);
-      else {
-        wet = null;
-        display();
-      }
-    }
-    selectTool('');
-    dry();
-  }
-  function onPaper(x, y) {
-    return x >= 80 && x <= 1455 && y >= 52 && y <= 960;
-  }
-  function beginStroke(e) {
-    followHand(e);
-    const pt = point(e),
-      op = { kind: tool, points: [pt] };
-    drawing = { pid: e.pointerId, op };
-    ink.add(page, op);
-    ink.segment(op, pt, pt);
-    display();
-  }
-  function extendStroke(e) {
-    if (!drawing || drawing.pid !== e.pointerId) return;
-    const samples = e.getCoalescedEvents?.() || [];
-    for (const event of samples.length ? samples : [e]) {
-      const pt = point(event),
-        op = drawing.op,
-        prior = op.points.at(-1);
-      if (pt[0] === prior[0] && pt[1] === prior[1]) continue;
-      op.points.push(pt);
-      ink.segment(op, prior, pt);
-    }
-    display();
-  }
-  canvas.onpointerdown = (e) => {
-    if (!tool || !e.isPrimary || e.button !== 0) return;
-    const [x, y] = point(e);
-    if (!onPaper(x, y)) return;
-    if (tool === 'water') {
-      spill(x, y);
-      return;
-    }
-    canvas.setPointerCapture(e.pointerId);
-    beginStroke(e);
-  };
-  canvas.onpointermove = (e) => {
-    followHand(e);
-    extendStroke(e);
-  };
-  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = finishDrawing;
-
-  for (const item of tools.slice(0, 2)) {
-    let pickup = null,
-      carried = false;
-    item.onpointerdown = (e) => {
-      if (!e.isPrimary || e.button !== 0) return;
-      pickup = [e.clientX, e.clientY];
-      carried = false;
-      item.setPointerCapture(e.pointerId);
-    };
-    item.onpointermove = (e) => {
-      if (!pickup) return;
-      if (!carried) {
-        if (Math.hypot(e.clientX - pickup[0], e.clientY - pickup[1]) < 7) return;
-        carried = true;
-        selectTool(item.dataset.tool);
-      }
-      followHand(e);
-      if (onPaper(...point(e))) {
-        if (drawing) extendStroke(e);
-        else beginStroke(e);
-      } else finishDrawing();
-    };
-    item.onpointerup = item.onpointercancel = () => {
-      pickup = null;
-      if (carried) {
-        finishDrawing();
-        hideHand();
-      }
-    };
-    item.addEventListener(
-      'click',
-      (e) => {
-        if (carried && e.detail) {
-          e.stopImmediatePropagation();
-          carried = false;
-        }
-      },
-      true,
-    );
-  }
-  // The cup can also be picked up and dropped directly on a mark.
-  const cup = tools[2];
-  let held = null,
-    wasDragged = false;
-  cup.style.touchAction = 'none';
-  cup.onpointerdown = (e) => {
-    if (e.isPrimary && e.button === 0) {
-      held = { x: e.clientX, y: e.clientY };
-      wasDragged = false;
-      cup.setPointerCapture(e.pointerId);
-    }
-  };
-  cup.onpointermove = (e) => {
-    if (!held) return;
-    const dx = e.clientX - held.x,
-      dy = e.clientY - held.y;
-    if (Math.hypot(dx, dy) > 6) {
-      wasDragged = true;
-      cup.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(-20deg)';
-      cup.style.zIndex = '3';
-    }
-  };
-  function releaseCup() {
-    held = null;
-    cup.style.transform = '';
-    cup.style.zIndex = '';
-  }
-  cup.onpointercancel = releaseCup;
-  cup.onpointerup = (e) => {
-    if (!held) return;
-    releaseCup();
-    if (!wasDragged) return;
-    const [x, y] = point(e);
-    if (x > 80 && x < 1455 && y > 52 && y < 960) {
-      if (route) endRoute();
-      spill(x, y);
-    }
-  };
-  cup.addEventListener(
-    'click',
-    (e) => {
-      if (wasDragged && e.detail) {
-        e.stopImmediatePropagation();
-        wasDragged = false;
-      }
-    },
-    true,
-  );
   document.addEventListener('keydown', (e) => {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
-    if (e.key === 'Escape') {
-      selectTool('');
-      return;
-    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       go(neighbor(route?.dest ?? page, e.key === 'ArrowRight' ? 1 : -1));
@@ -863,7 +586,6 @@
   reduced.addEventListener('change', () => {
     if (reduced.matches) endRoute();
   });
-  addEventListener('pagehide', () => ink.save());
   compact.addEventListener('change', () => {
     if (!route) rest();
     sync();

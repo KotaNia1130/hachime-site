@@ -34,20 +34,20 @@ button:focus-visible {
   overscroll-behavior-x: contain;
 }
 .desk {
-  --book-width: min(76.5vw, 1850px);
+  --book-width: min(87vw, 137svh, 1780px);
   background: #936a46 url('oak.webp') center center / cover no-repeat;
   position: relative;
   width: 100%;
   min-height: 100svh;
   display: grid;
-  grid-template-columns: var(--book-width) 1fr;
+  grid-template-columns: var(--book-width);
+  justify-content: center;
   align-content: center;
-  padding: clamp(16px, 3.3svh, 76px) 0 12px max(8vw, (100vw - 2050px) / 2);
+  padding: 14px 0;
   overflow: clip;
 }
 .book {
   width: var(--book-width);
-  margin-left: 0;
   position: relative;
   aspect-ratio: 1.5;
   isolation: isolate;
@@ -138,126 +138,6 @@ nav button:focus-visible {
   padding: 0.7em 0.25em;
   --tilt: 1deg;
 }
-aside {
-  position: relative;
-  align-self: stretch;
-  pointer-events: none;
-}
-aside button {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  pointer-events: auto;
-  touch-action: none;
-}
-aside img {
-  display: block;
-  width: auto;
-  height: 100%;
-  max-width: 100%;
-  object-fit: contain;
-  transform: rotate(var(--angle));
-  filter: drop-shadow(1px 2px 1px #3426145e) drop-shadow(3px 5px 3px #38241140);
-  transition:
-    filter 0.16s,
-    rotate 0.16s;
-  user-select: none;
-}
-/* Sizes share the notebook's scale: a 14 cm pen beside a 30 cm spread. */
-aside [data-tool='water'] {
-  top: calc(var(--book-width) * -0.087);
-  left: calc(var(--book-width) * 0.031);
-  width: calc(var(--book-width) * 0.218);
-  aspect-ratio: 1;
-  --angle: 3deg;
-  border-radius: 50%;
-}
-aside [data-tool='water'] img {
-  position: absolute;
-  max-width: none;
-  height: 150%;
-  pointer-events: none;
-}
-aside [data-tool='pen'] {
-  left: calc(var(--book-width) * 0.032);
-  top: 30%;
-  height: calc(var(--book-width) * 0.435);
-  width: calc(var(--book-width) * 0.07);
-  rotate: 14deg;
-  --angle: -6deg;
-}
-aside [data-tool='pen'] img {
-  position: absolute;
-  max-width: none;
-  pointer-events: none;
-}
-aside [data-tool='pen'] span {
-  rotate: -14deg;
-}
-aside [data-tool='eraser'] {
-  left: calc(var(--book-width) * 0.098);
-  bottom: 6%;
-  width: calc(var(--book-width) * 0.134);
-  aspect-ratio: 1;
-  --angle: -11deg;
-}
-aside span {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 13px;
-  color: #fff8e8;
-  text-shadow: 0 1px 3px #2c1c09;
-  opacity: 0;
-  pointer-events: none;
-}
-aside button:is(:hover, :focus-visible, [aria-pressed='true']) span {
-  opacity: 1;
-}
-aside button:is(:hover, :focus-visible) img {
-  filter: drop-shadow(4px 8px 4px #46351e46);
-  rotate: -2deg;
-}
-aside button.pour img {
-  rotate: -32deg;
-}
-aside button.in-hand img {
-  opacity: 0;
-}
-#hand {
-  pointer-events: none;
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 6;
-  transform-origin: 0 0;
-}
-#hand img {
-  display: block;
-  position: absolute;
-  max-width: none;
-  height: clamp(108px, 14vw, 210px);
-  transform: translate(-50%, -99%) rotate(31deg);
-  transform-origin: 50% 99%;
-  filter: drop-shadow(4px 5px 3px #362c214f);
-}
-#hand[data-kind='eraser'] img {
-  height: clamp(44px, 5.5vw, 78px);
-  transform: translate(-27%, -79%) rotate(-12deg);
-  transform-origin: 27% 79%;
-}
-.book.using-hand #spread {
-  cursor: none;
-}
-.book.drawing #spread {
-  touch-action: none;
-  cursor: crosshair;
-}
-.drawing .page-controls,
 .turning .page-controls {
   visibility: hidden;
 }
@@ -266,7 +146,7 @@ footer {
   position: relative;
   justify-self: center;
   background: #f3e8cee6;
-  margin: 9px 8vw 0 0;
+  margin: 9px 0 0;
   box-shadow: 1px 2px 2px #49321f50;
   transform: rotate(-0.5deg);
   text-align: center;
@@ -278,45 +158,13 @@ footer {
 }
 @media (max-width: 760px) {
   .desk {
-    --book-width: clamp(665px, 135vw, 910px);
-    width: calc(var(--book-width) + 60px);
+    --book-width: clamp(612px, 172vw, 910px);
+    width: calc(var(--book-width) + 36px);
     min-height: 100svh;
     align-content: center;
     background-position: 12% center;
     grid-template-columns: 100%;
-    padding: clamp(68px, 11svh, 112px) 0 22px 24px;
-  }
-  .book,
-  aside {
-    grid-area: 1 / 1;
-  }
-  .book {
-    margin-left: 0;
-  }
-  aside {
-    z-index: 2;
-  }
-  aside [data-tool='water'] {
-    top: calc(100% + 6px);
-    left: 65%;
-    right: auto;
-    width: calc(var(--book-width) * 0.184);
-  }
-  aside [data-tool='pen'] {
-    height: calc(var(--book-width) * 0.42);
-    width: 7%;
-    left: 19%;
-    top: calc(100% - var(--book-width) * 0.115);
-    rotate: 73deg;
-  }
-  aside [data-tool='pen'] span {
-    rotate: -73deg;
-  }
-  aside [data-tool='eraser'] {
-    bottom: auto;
-    left: 42%;
-    top: calc(100% + 26px);
-    width: calc(var(--book-width) * 0.13);
+    padding: 24px 18px;
   }
   .leaf {
     touch-action: pan-x pan-y pinch-zoom;
@@ -326,7 +174,7 @@ footer {
     left: 10px;
     justify-self: start;
     max-width: calc(100vw - 36px);
-    margin: calc(var(--book-width) * 0.23) 0 0;
+    margin: 16px 0 0;
     font-size: 13px;
     padding: 5px 10px;
   }
